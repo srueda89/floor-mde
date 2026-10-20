@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arriendos MDE</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+:root{
+  --bg:#f6f5f2; --panel:#ffffff; --ink:#1d1d1b; --muted:#6b6a66; --line:#e4e2dc;
+  --accent:#0f766e; --accent-ink:#ffffff; --new:#c2410c; --down:#15803d; --chip:#f0eee9; --fav:#b45309;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#141413; --panel:#1f1f1d; --ink:#ecebe7; --muted:#a3a19b; --line:#33322f;
+    --accent:#2dd4bf; --accent-ink:#0b1f1d; --new:#fb923c; --down:#4ade80; --chip:#2a2a27; --fav:#fbbf24;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#141413; --panel:#1f1f1d; --ink:#ecebe7; --muted:#a3a19b; --line:#33322f;
+  --accent:#2dd4bf; --accent-ink:#0b1f1d; --new:#fb923c; --down:#4ade80; --chip:#2a2a27; --fav:#fbbf24;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{padding:24px 16px 8px;max-width:1280px;margin:0 auto}
+h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--muted);font-size:13px}
+.stats{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.stat b{display:block;font-size:20px}
+.stat span{color:var(--muted);font-size:12px}
+.stat.new b{color:var(--new)} .stat.down b{color:var(--down)}
+.warn{background:var(--panel);border:1px solid var(--new);color:var(--new);border-radius:10px;padding:8px 12px;margin-top:8px;font-size:13px}
+.bar{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar .in{max-width:1280px;margin:0 auto;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.bar label{font-size:13px;display:inline-flex;gap:5px;align-items:center;cursor:pointer;white-space:nowrap}
+.bar select{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font:inherit;font-size:13px}
+.grp{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.grp>i{font-style:normal;color:var(--muted);font-size:12px}
+#count{margin-left:auto;color:var(--muted);font-size:13px}
+main{max-width:1280px;margin:0 auto;padding:16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.card.nuevo{border-color:var(--new)}
+.ph{position:relative;aspect-ratio:16/10;background:var(--chip)}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.badges{position:absolute;top:8px;left:8px;display:flex;gap:5px;flex-wrap:wrap}
+.b{font-size:11px;font-weight:600;border-radius:6px;padding:2px 7px;background:rgba(0,0,0,.65);color:#fff}
+.b.nuevo{background:var(--new)} .b.bajo{background:var(--down)} .b.fav{background:var(--fav)}
+.body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
+.price{font-size:20px;font-weight:700}
+.price small{font-size:12px;font-weight:400;color:var(--muted)}
+.where{font-weight:600}
+.where span{color:var(--muted);font-weight:400}
+.specs{color:var(--muted);font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chip{background:var(--chip);border-radius:999px;padding:2px 8px;font-size:12px}
+.chip.top{background:var(--accent);color:var(--accent-ink)}
+.chip.falta{background:transparent;border:1px dashed currentColor;opacity:.6}
+.dist{color:var(--ink)}
+.est{color:var(--ink);font-size:12px}
+[hidden]{display:none!important}
+.tabs{display:flex;gap:4px;flex-basis:100%}
+.tab{font:inherit;font-size:13px;background:none;border:none;border-bottom:2px solid transparent;color:var(--muted);padding:6px 10px;cursor:pointer}
+.tab.on{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
+.vista{max-width:1280px;margin:0 auto;padding:16px}
+#mapa{height:72vh;border-radius:12px;border:1px solid var(--line)}
+.mapnote{color:var(--muted);font-size:12px}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.tw table{border-collapse:collapse;font-size:13px}
+.tw th{position:sticky;left:0;background:var(--panel);text-align:left;color:var(--muted);font-weight:500;white-space:nowrap}
+.tw th,.tw td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top;min-width:150px}
+.tw th{min-width:120px}
+.tw img{width:150px;height:95px;object-fit:cover;border-radius:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border-top:1px solid var(--line);padding-top:8px}
+.seg select,.seg input{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:4px 6px;font:inherit;font-size:12px}
+.seg input[data-act="precio"]{width:95px}
+.seg .nota-in{flex:1 1 100%}
+.ico{font-size:15px;line-height:1;background:var(--chip);border:1px solid var(--line);border-radius:8px;padding:4px 8px;cursor:pointer;color:var(--muted)}
+.ico.on{background:var(--fav);border-color:var(--fav);color:#fff}
+.ico.on.x{background:var(--new);border-color:var(--new)}
+.segtools{max-width:1280px;margin:0 auto;padding:8px 16px 32px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--muted)}
+.btn.reset{background:var(--new);border-color:var(--new);color:#fff}
+.b.stars{background:var(--fav);letter-spacing:1px}
+.btn.reset:disabled{background:var(--chip);border-color:var(--line);color:var(--muted);cursor:default}
+.desc{font-size:12px;color:var(--muted)}
+.desc summary{cursor:pointer;color:var(--accent)}
+#q{flex:1;min-width:180px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:inherit;font-size:13px}
+.panel{max-width:1280px;margin:12px auto 0;padding:0 16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.panel.cerrado{display:none}
+.sec{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.sec.wide{grid-column:1/-1}
+.sec h3{margin:0;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.sec h3 small{text-transform:none;letter-spacing:0;font-weight:400}
+.fld{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px}
+.fld select{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font:inherit;font-size:13px;max-width:60%}
+.fld.inl{justify-content:flex-start}
+.fld.chk{justify-content:flex-start;color:var(--muted)}
+.rng{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:13px}
+.rng output{color:var(--accent);font-weight:600;font-size:12px;text-align:right}
+.rng input{grid-column:1/-1;width:100%;accent-color:var(--accent);margin:0}
+.tog input{position:absolute;opacity:0;pointer-events:none}
+.tog span{display:inline-block;background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer}
+.tog span i{font-style:normal;color:var(--muted)}
+.tog input:checked+span{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.tog input:checked+span i{color:inherit}
+.tog input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+.contact{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--muted)}
+.contact>span{flex-basis:100%}
+.btn{font:inherit;font-size:12px;font-weight:600;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:8px;padding:5px 10px;cursor:pointer;text-decoration:none}
+.btn.wa{background:#15803d;border-color:#15803d;color:#fff}
+.foot{margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.foot a{color:var(--accent);font-weight:600;text-decoration:none}
+.also a{color:var(--muted)}
+.nota{font-size:12px;border-left:3px solid var(--fav);padding-left:8px}
+.empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:40px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Arriendos MDE</h1>
+  <div class="sub" id="sub"></div>
+  <div class="stats" id="stats"></div>
+  <div id="warn"></div>
+</header>
+<div class="bar"><div class="in">
+  <button class="btn" id="tgl" aria-expanded="true">Filtros <b id="nAct"></b></button>
+  <input type="search" id="q" placeholder="Buscar barrio, dirección, título…">
+  <label class="fld inl">Ordenar
+    <select id="orden">
+      <optgroup label="Encaje">
+        <option value="puntaje">Mejor puntaje (nuevos primero)</option>
+        <option value="estrellas">Más estrellas</option>
+        <option value="cerca">Más cerca de la referencia</option>
+      </optgroup>
+      <optgroup label="Precio">
+        <option value="precio">Precio: menor a mayor</option>
+        <option value="precio_d">Precio: mayor a menor</option>
+        <option value="pm2">Precio/m²: menor a mayor</option>
+      </optgroup>
+      <optgroup label="Tamaño">
+        <option value="area">Área: mayor a menor</option>
+        <option value="area_a">Área: menor a mayor</option>
+        <option value="habs">Más habitaciones</option>
+      </optgroup>
+      <optgroup label="Otros">
+        <option value="reciente">Visto más reciente</option>
+        <option value="estrato">Estrato: mayor a menor</option>
+      </optgroup>
+    </select></label>
+  <button class="btn reset" id="limpiar" title="Volver todos los filtros y el orden a como estaban al abrir">↺ Reset</button>
+  <span id="count"></span>
+  <div class="tabs" role="tablist">
+    <button class="tab on" data-vista="tarjetas" role="tab">Tarjetas</button>
+    <button class="tab" data-vista="mapa" role="tab">Mapa</button>
+    <button class="tab" data-vista="comp" role="tab">Comparar ★ <b id="nFav"></b></button>
+  </div>
+</div></div>
+<section class="panel" id="panel">
+  <div class="sec">
+    <h3>General</h3>
+    <label class="fld">Zona <select id="sZona"><option value="">Todas</option></select></label>
+    <label class="fld">Tipo <select id="sTipo"><option value="">Todos</option></select></label>
+    <label class="fld">Fuente <select id="sFuente"><option value="">Todas</option></select></label>
+    <label class="fld">Estado <select id="sEstado">
+      <option value="">Todos</option><option value="nb">Nuevos o bajaron</option><option value="n">Solo nuevos</option>
+      <option value="b">Bajaron de precio</option><option value="f">Favoritos</option></select></label>
+    <label class="fld">Seguimiento <select id="sSeg">
+      <option value="">Todos menos descartados</option><option value="f">Favoritos</option><option value="c">Contactados</option>
+      <option value="q">Con cotización</option><option value="v">Visita agendada o visitado</option>
+      <option value="s">Sin contactar</option><option value="x">Descartados</option></select></label>
+    <label class="fld">Estrellas <select id="sStars"><option value="">Todas</option><option value="5">★★★★★</option>
+      <option value="4">★★★★ o más</option><option value="3">★★★ o más</option></select></label>
+    <label class="fld">Visto <select id="sVisto">
+      <option value="">Cualquier fecha</option><option value="0">Hoy</option><option value="3">Últimos 3 días</option>
+      <option value="7">Últimos 7 días</option></select></label>
+  </div>
+  <div class="sec">
+    <h3>Rangos</h3>
+    <div class="rng" data-k="total" data-step="50000" data-fmt="pesos"><span>Precio con admin</span><output></output>
+      <input type="range" class="lo"><input type="range" class="hi"></div>
+    <div class="rng" data-k="area" data-step="1" data-fmt="m2"><span>Área</span><output></output>
+      <input type="range" class="lo"><input type="range" class="hi"></div>
+    <div class="rng" data-k="dist_km" data-step="0.1" data-fmt="km"><span>Distancia a la referencia</span><output></output>
+      <input type="range" class="lo"><input type="range" class="hi"></div>
+    <div class="rng" data-k="puntaje" data-step="0.5" data-fmt="pts"><span>Puntaje</span><output></output>
+      <input type="range" class="lo"><input type="range" class="hi"></div>
+    <label class="fld chk"><input type="checkbox" id="cSinDato" checked> Incluir avisos sin área o sin distancia</label>
+  </div>
+  <div class="sec">
+    <h3>Inmueble</h3>
+    <label class="fld">Habitaciones <select id="sHabs"><option value="">Cualquiera</option><option value="1">1+</option><option value="2">2+</option><option value="3">3+</option></select></label>
+    <label class="fld">Baños <select id="sBanos"><option value="">Cualquiera</option><option value="1">1+</option><option value="2">2+</option></select></label>
+    <label class="fld">Estrato desde <select id="sEstMin"><option value="">—</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+    <label class="fld">Estrato hasta <select id="sEstMax"><option value="">—</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+    <label class="fld">Amoblado <select id="sAmob"><option value="">Cualquiera</option><option value="no">Sin amoblar</option><option value="si">Amoblado (negociable)</option></select></label>
+    <label class="fld">Conjunto cerrado <select id="sUnidad"><option value="">Cualquiera</option><option value="si">Sí</option><option value="no">No / sin dato</option></select></label>
+    <label class="fld">Parqueadero <select id="sParq"><option value="">Cualquiera</option><option value="si">Confirmado</option><option value="nono">Que no diga "sin parqueadero"</option></select></label>
+    <label class="fld">Mascotas <select id="sMasc"><option value="">Cualquiera</option><option value="si">Confirmado</option><option value="nono">Que no diga "no admite"</option></select></label>
+  </div>
+  <div class="sec">
+    <h3>Trato y contacto</h3>
+    <label class="fld">Administración <select id="sAdmin"><option value="">Cualquiera</option><option value="si">Informada</option><option value="no">Sin dato</option></select></label>
+    <label class="fld">Contacto <select id="sContacto"><option value="">Cualquiera</option><option value="wa">Con WhatsApp</option><option value="wad">WhatsApp del aviso (no general)</option><option value="tel">WhatsApp o teléfono</option></select></label>
+    <label class="fld">Ubicación <select id="sUbic"><option value="">Cualquiera</option><option value="pie">A pie de la referencia</option><option value="carro">≤ 15 min en carro</option><option value="pref">Solo zonas preferidas</option><option value="vig">Zonas vigiladas (Meseta, Asomadera…)</option></select></label>
+    <label class="fld chk"><input type="checkbox" id="cVia"> Ocultar "sobre vía principal"</label>
+  </div>
+  <div class="sec wide">
+    <h3>Características <small>(tiene que tener todas las marcadas)</small></h3>
+    <div class="chips" id="feats"></div>
+  </div>
+</section>
+<main id="grid"></main>
+<section id="mapaWrap" class="vista" hidden><div id="mapa"></div><p class="mapnote">Círculos: 1,2 km y 5 km alrededor de la referencia. Dorado = favorito, verde = zona vigilada. Muestra los avisos de los filtros actuales.</p></section>
+<section id="comp" class="vista" hidden></section>
+<section class="segtools"><button class="btn" id="exportar">Exportar seguimiento</button>
+  <label class="btn">Importar seguimiento<input type="file" id="importar" accept="application/json" hidden></label>
+  <small>Favoritos, descartes, estados y notas se guardan en este navegador. Exportar sirve de respaldo o para pasárselo a Claude.</small></section>
+<script>
+const DATOS = /*__DATOS__*/[];
+const META = /*__META__*/{};
+const $ = s => document.querySelector(s);
+const fmt = n => n == null ? '—' : '$' + Math.round(n).toLocaleString('es-CO');
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const TOP = new Set(['zona vigilada', 'unidad cerrada', 'lavadora', 'nevera', 'parqueadero', 'ascensor', 'piso alto', 'tranquilo', 'remodelado']);
+
+const RT = () => (META.preferencias || {}).rutas || {};
+const esPie = d => d.min_pie != null ? d.min_pie <= (RT().pie_max_min || 20) : d.dist_km != null && d.dist_km <= REF.a_pie_km;
+const esCarro = d => d.min_carro != null ? d.min_carro <= (RT().carro_max_min || 15) : d.dist_km != null && d.dist_km <= REF.carro_km;
+function distTxt(d) {
+  if (d.dist_km == null) return '';
+  const km = d.dist_km, ap = d.dist_aprox ? '≈ ' : '';
+  const kmTxt = km < 1 ? Math.round(km * 1000) + ' m' : km.toFixed(1) + ' km';
+  if (d.min_carro != null)
+    return `${ap}${d.min_carro} min en carro · ${d.min_pie ?? '?'} min a pie a ${REF.nombre} (${kmTxt})${esPie(d) ? ' · a pie' : esCarro(d) ? '' : ' · lejos'}`;
+  return `${ap}${kmTxt} de ${REF.nombre} · ${esPie(d) ? 'a pie' : esCarro(d) ? '≤15 min en carro' : 'lejos'}`;
+}
+function rutaUrl(d) {
+  const p = d.lat && d.lon ? [d.lat, d.lon] : d.punto;
+  return p ? `https://www.google.com/maps/dir/?api=1&origin=${p[0]},${p[1]}&destination=${REF.lat},${REF.lon}&travelmode=driving` : '';
+}
+function waNum(n) {
+  const s = String(n || '').replace(/\D/g, '');
+  return s.length === 10 && s[0] === '3' ? '57' + s : s.length >= 11 ? s : '';
+}
+function mensaje(d) {
+  const k = META.contacto || {}, sf = k.si_falta || {};
+  const t = s => String(s || '').replaceAll('{mudanza}', k.mudanza || 'noviembre');
+  const q = (k.siempre || []).map(t);
+  if (d.admin == null && sf.admin) q.push(sf.admin);
+  if (!d.estrato && sf.estrato) q.push(sf.estrato);
+  if (!d.area && sf.area) q.push(sf.area);
+  if (d.features.includes('amoblado (negociable)') && sf.amoblado) q.push(sf.amoblado);
+  for (const f of ['parqueadero', 'mascotas', 'nevera', 'lavadora', 'unidad cerrada', 'ascensor'])
+    if (!d.features.includes(f) && sf[f]) q.push(sf[f]);
+  const cod = String(d.id).split(':')[1];
+  return [t(k.saludo || 'Hola, me interesa este inmueble:'),
+    `${d.titulo || d.barrio} · ${d.barrio || d.zona} · ${fmt(d.total)}${d.area ? ` · ${Math.round(d.area)} m²` : ''}`,
+    `${d.fuente} código ${cod}`, d.url, '', t(k.pedido || ''), ...q.map(x => '• ' + x), '', t(k.cierre || '')].join('\n').trim();
+}
+// ---- seguimiento por aviso (favorito, descarte, estado, cotización, nota) en este navegador
+const SEG_LS = 'arriendos-seguimiento-v1';
+const ESTADOS = [['', 'Sin contactar'], ['contactado', 'Contactado'], ['respondio', 'Respondió'], ['cotizacion', 'Cotización recibida'],
+  ['visita', 'Visita agendada'], ['visitado', 'Visitado'], ['loquiero', 'Lo quiero'], ['nova', 'No va']];
+let SEG = {};
+try { SEG = JSON.parse(localStorage.getItem(SEG_LS) || '{}') || {}; } catch (e) { SEG = {}; }
+const seg = id => SEG[id] || {};
+function setSeg(id, patch) {
+  SEG[id] = Object.assign({}, seg(id), patch, { t: new Date().toISOString().slice(0, 16) });
+  try { localStorage.setItem(SEG_LS, JSON.stringify(SEG)); } catch (e) {}
+}
+const esFav = d => seg(d.id).fav ?? !!d.favorito;
+const esDesc = d => !!seg(d.id).desc || seg(d.id).estado === 'nova';
+
+function estimacion(d) {
+  const e = (META.contacto || {}).estimacion || {};
+  if (!d.total) return '';
+  const meses = e.meses_contrato || 3, adminTxt = d.admin == null ? ' (admin sin confirmar)' : '';
+  return `Entrada nov ≈ ${fmt(d.total + (e.estudio || 0))} (1er mes + estudio) · ${meses} meses ≈ ${fmt(d.total * meses + (e.estudio || 0))}${adminTxt}`;
+}
+async function copiar(txt) {
+  try { await navigator.clipboard.writeText(txt); return true; } catch (e) {
+    const t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t); t.select();
+    const ok = document.execCommand('copy'); t.remove(); return ok;
+  }
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-copiar]');
+  if (!b) return;
+  const d = DATOS.find(x => x.id === b.dataset.copiar);
+  const ok = await copiar(mensaje(d));
+  b.textContent = ok ? 'Copiado ✓' : 'No se pudo copiar';
+  setTimeout(() => b.textContent = 'Copiar mensaje', 1800);
+});
+
+const c = META.criterios || {};
+const P = META.preferencias || {};
+const REF = P.referencia || {};
+const OBLIG = c.deseables || c.obligatorios || [];
+$('#sub').textContent = `${META.fecha || ''} · tope ${fmt(c.precio_max)}${c.precio_max_incluye_admin ? ' con admin' : ''}${c.excluir_amoblados ? ' · sin amoblar' : ' · amoblados incluidos'}` +
+  (P.precio_ideal ? ` · ideal: ≤ ${fmt(P.precio_ideal)}, ≥ ${P.area_ideal} m², cerca de ${REF.nombre}, ${(P.zonas_preferidas || []).join(', ')}` : '') +
+  (META.ultima_corrida_anterior ? ` · corrida anterior: ${META.ultima_corrida_anterior}` : '');
+const st = [
+  ['', META.vigentes, 'vigentes'],
+  ['new', META.nuevos, META.primera_corrida ? 'carga inicial' : 'nuevos'],
+  ['down', META.bajas, 'bajaron de precio'],
+  ['', META.leidos, 'leídos en total'],
+];
+for (const [f, n] of Object.entries(META.por_fuente || {})) st.push(['', n, f]);
+$('#stats').innerHTML = st.map(([k, n, l]) => `<div class="stat ${k}"><b>${n ?? 0}</b><span>${esc(l)}</span></div>`).join('');
+if (META.errores && Object.keys(META.errores).length)
+  $('#warn').innerHTML = `<div class="warn">Fuentes con error: ${Object.entries(META.errores).map(([k,v]) => `<b>${esc(k)}</b> (${esc(v)})`).join(' · ')}</div>`;
+
+// ---- opciones de los selects, sacadas de los datos
+const opts = (id, vals) => $(id).insertAdjacentHTML('beforeend', vals.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join(''));
+const uniq = k => [...new Set(DATOS.map(d => d[k]).filter(Boolean))].sort();
+opts('#sZona', uniq('zona')); opts('#sTipo', uniq('tipo')); opts('#sFuente', uniq('fuente'));
+
+const FEATS = ['unidad cerrada', 'nevera', 'lavadora', 'parqueadero', 'ascensor', 'piso alto', 'tranquilo', 'remodelado', 'amoblado (negociable)', 'mascotas', 'corto plazo',
+  'piscina', 'gimnasio', 'balcón', 'ascensor', 'portería 24h', 'servicios incluidos', 'zona de ropas', 'agua caliente', 'gas', 'aire acondicionado'];
+const cuenta = f => DATOS.filter(d => d.features.includes(f)).length;
+$('#feats').innerHTML = FEATS.filter(cuenta).map(f => `<label class="tog"><input type="checkbox" value="${esc(f)}"><span>${esc(f)} <i>${cuenta(f)}</i></span></label>`).join('');
+
+// ---- rangos: dos sliders (mín y máx) con los límites de los datos
+const FMT = { pesos: fmt, m2: v => `${Math.round(v)} m²`, km: v => `${(+v).toFixed(1)} km`, pts: v => `${v} pts` };
+const RNG = [...document.querySelectorAll('.rng')].map(el => {
+  const k = el.dataset.k, step = +el.dataset.step, vs = DATOS.map(d => d[k]).filter(v => v != null);
+  const lo = Math.floor(Math.min(...vs, 0) / step) * step, hi = Math.ceil(Math.max(...vs, 1) / step) * step;
+  for (const i of el.querySelectorAll('input')) Object.assign(i, { min: lo, max: hi, step });
+  el.querySelector('.lo').value = lo; el.querySelector('.hi').value = hi;
+  return { el, k, lo, hi, f: FMT[el.dataset.fmt] };
+});
+function leerRango(r) {
+  let a = +r.el.querySelector('.lo').value, b = +r.el.querySelector('.hi').value;
+  if (a > b) [a, b] = [b, a];
+  r.el.querySelector('output').textContent = `${r.f(a)} – ${r.f(b)}`;
+  return [a, b];
+}
+
+// ---- estado de filtros en el navegador (solo comodidad; si falla, arranca limpio)
+const CAMPOS = () => [...document.querySelectorAll('#panel select, #panel input, #orden, #q')];
+const LS = 'arriendos-filtros-v2';
+function guardarFiltros() {
+  try { localStorage.setItem(LS, JSON.stringify(CAMPOS().map(i => i.type === 'checkbox' ? i.checked : i.value))); } catch (e) {}
+}
+function cargarFiltros() {
+  try {
+    const v = JSON.parse(localStorage.getItem(LS) || 'null');
+    if (Array.isArray(v) && v.length === CAMPOS().length) CAMPOS().forEach((i, n) => i.type === 'checkbox' ? i.checked = v[n] : i.value = v[n]);
+  } catch (e) {}
+}
+const DEFAULTS = CAMPOS().map(i => i.type === 'checkbox' ? i.checked : i.value);
+
+const val = id => $(id).value;
+const diasDesde = s => s ? (Date.now() - new Date(String(s).replace(' ', 'T'))) / 864e5 : 1e9;
+
+function render() {
+  const rangos = Object.fromEntries(RNG.map(r => [r.k, leerRango(r)]));
+  const conDato = $('#cSinDato').checked;
+  const feats = [...document.querySelectorAll('#feats input:checked')].map(i => i.value);
+  const q = val('#q').trim().toLowerCase();
+  const est = val('#sEstado'), visto = val('#sVisto'), ubic = val('#sUbic');
+  const enRango = (d, k) => {
+    const [a, b] = rangos[k], v = d[k];
+    if (v == null) return conDato;
+    const r = RNG.find(x => x.k === k);
+    return (a <= r.lo || v >= a) && (b >= r.hi || v <= b);
+  };
+  const tri = (sel, f, neg) => !sel || (sel === 'si' ? d => d.features.includes(f) : d => !d.features.includes(neg));
+  const fParq = tri(val('#sParq'), 'parqueadero', 'sin parqueadero'), fMasc = tri(val('#sMasc'), 'mascotas', 'no admite mascotas');
+  let xs = DATOS.filter(d =>
+    (!val('#sZona') || d.zona === val('#sZona')) && (!val('#sTipo') || d.tipo === val('#sTipo'))
+    && (!val('#sFuente') || d.fuente === val('#sFuente'))
+    && (!est || (est === 'nb' ? d.nuevo || d.bajo : est === 'n' ? d.nuevo : est === 'b' ? d.bajo : esFav(d)))
+    && filtroSeg(d, val('#sSeg'))
+    && (!val('#sStars') || (d.estrellas || 0) >= +val('#sStars'))
+    && (visto === '' || diasDesde(d.primer_visto) <= +visto + 1)
+    && RNG.every(r => enRango(d, r.k))
+    && (!val('#sHabs') || (d.habs || 0) >= +val('#sHabs')) && (!val('#sBanos') || (d.banos || 0) >= +val('#sBanos'))
+    && (!val('#sEstMin') || (d.estrato || 0) >= +val('#sEstMin')) && (!val('#sEstMax') || (d.estrato || 99) <= +val('#sEstMax'))
+    && (fParq === true || fParq(d)) && (fMasc === true || fMasc(d))
+    && (!val('#sAmob') || (val('#sAmob') === 'si') === d.features.includes('amoblado (negociable)'))
+    && (!val('#sUnidad') || (val('#sUnidad') === 'si') === d.features.includes('unidad cerrada'))
+    && (!val('#sAdmin') || (val('#sAdmin') === 'si') === (d.admin != null))
+    && (!val('#sContacto') || (val('#sContacto') === 'wad' ? waNum(d.whatsapp) && d.wa_origen !== 'inmobiliaria'
+      : waNum(d.whatsapp) || (val('#sContacto') === 'tel' && d.telefono)))
+    && (!ubic || (ubic === 'vig' ? !!d.vigilada : ubic === 'pref' ? (P.zonas_preferidas || []).includes(d.zona)
+      : ubic === 'pie' ? esPie(d) : esCarro(d)))
+    && (!$('#cVia').checked || !d.features.includes('sobre vía principal'))
+    && feats.every(f => d.features.includes(f))
+    && (!q || [d.barrio, d.zona, d.titulo, d.direccion, d.contacto, d.resumen].join(' ').toLowerCase().includes(q)));
+  const pm2 = d => d.area ? d.total / d.area : 1e12;
+  const sorters = {
+    puntaje: (a, b) => (b.nuevo - a.nuevo) || (b.puntaje - a.puntaje),
+    estrellas: (a, b) => (b.estrellas || 0) - (a.estrellas || 0) || b.puntaje - a.puntaje,
+    cerca: (a, b) => (a.min_carro ?? (a.dist_km ?? 99) * 4) - (b.min_carro ?? (b.dist_km ?? 99) * 4),
+    precio: (a, b) => a.total - b.total,
+    precio_d: (a, b) => b.total - a.total,
+    pm2: (a, b) => pm2(a) - pm2(b),
+    area: (a, b) => (b.area || 0) - (a.area || 0),
+    area_a: (a, b) => (a.area || 1e9) - (b.area || 1e9),
+    habs: (a, b) => (b.habs || 0) - (a.habs || 0) || b.puntaje - a.puntaje,
+    reciente: (a, b) => String(b.primer_visto).localeCompare(String(a.primer_visto)),
+    estrato: (a, b) => (b.estrato || 0) - (a.estrato || 0),
+  };
+  xs.sort(sorters[val('#orden')] || sorters.puntaje);
+  const activos = CAMPOS().filter((i, n) => i.id !== 'orden' && (i.type === 'checkbox' ? i.checked : i.value) !== DEFAULTS[n]).length;
+  $('#nAct').textContent = activos ? `(${activos})` : '';
+  $('#count').textContent = `${xs.length} de ${DATOS.length}`;
+  ULTIMOS = xs;
+  $('#nFav').textContent = DATOS.filter(esFav).length || '';
+  if (VISTA === 'tarjetas')
+    $('#grid').innerHTML = xs.length ? xs.map(card).join('') : '<div class="empty">Nada con estos filtros.<br><br><button class="btn reset" data-reset>↺ Reset filtros</button></div>';
+  else if (VISTA === 'mapa') pintarMapa(xs);
+  else pintarComparador();
+  $('#limpiar').disabled = !activos && val('#orden') === DEFAULTS[CAMPOS().indexOf($('#orden'))];
+  guardarFiltros();
+}
+
+function card(d) {
+  const adm = d.admin != null ? `canon ${fmt(d.canon)} + admin ${fmt(d.admin)}` : (d.admin_nota || 'admin sin dato');
+  const specs = [d.area ? `${Math.round(d.area)} m²` : 'm² ?', d.habs != null && `${d.habs} hab`, d.banos != null && `${d.banos} baños`,
+    d.parqueaderos ? `${d.parqueaderos} parq` : null, d.estrato ? `estrato ${d.estrato}` : 'estrato ?', d.piso && `piso ${d.piso}`,
+    d.area && d.total ? `${fmt(d.total / d.area)}/m²` : null].filter(Boolean).join(' · ');
+  const hist = (d.precio_hist || []).length > 1 ? ` · antes ${fmt(d.precio_hist[d.precio_hist.length - 2][1])}` : '';
+  const also = (d.tambien_en || []).map(t => `<a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.fuente)}</a>`).join(', ');
+  return `<article class="card ${d.nuevo ? 'nuevo' : ''}">
+    <div class="ph">${d.img ? `<img loading="lazy" src="${esc(d.img)}" alt="">` : ''}
+      <div class="badges">${d.estrellas ? `<span class="b stars" title="${d.estrellas} de 5: qué tan bien encaja con tus preferencias">${'★'.repeat(d.estrellas)}${'☆'.repeat(5 - d.estrellas)}</span>` : ''}${d.nuevo ? '<span class="b nuevo">NUEVO</span>' : ''}${d.bajo ? '<span class="b bajo">BAJÓ</span>' : ''}${d.favorito ? '<span class="b fav">★</span>' : ''}<span class="b">${esc(d.fuente)}</span></div></div>
+    <div class="body">
+      <div class="price">${fmt(d.total)} <small>${esc(adm)}${hist}</small></div>
+      <div class="where">${esc(d.barrio || d.zona)} <span>· ${esc(d.zona)} · ${esc(d.tipo)}</span></div>
+      <div class="specs">${esc(specs)}</div>
+      ${distTxt(d) ? `<div class="specs dist">${esc(distTxt(d))}</div>` : ''}
+      ${d.direccion ? `<div class="specs">${esc(d.direccion)}</div>` : ''}
+      <div class="chips">${d.features.map(f => `<span class="chip ${TOP.has(f) ? 'top' : ''}">${esc(f)}</span>`).join('')}${OBLIG.filter(f => !d.features.includes(f)).map(f => `<span class="chip falta">${esc(f)} ?</span>`).join('')}</div>
+      ${d.nota ? `<div class="nota">${esc(d.nota)}</div>` : ''}
+      ${estimacion(d) ? `<div class="specs est">${esc(estimacion(d))}</div>` : ''}
+      ${d.resumen ? `<details class="desc"><summary>Descripción</summary>${esc(d.resumen)}</details>` : ''}
+      <div class="contact">${d.contacto ? `<span>${esc(d.contacto)}${d.wa_origen === 'inmobiliaria' ? ' · WhatsApp general de la inmobiliaria' : ''}</span>` : ''}
+        ${waNum(d.whatsapp) ? `<a class="btn wa" href="https://wa.me/${waNum(d.whatsapp)}?text=${encodeURIComponent(mensaje(d))}" target="_blank" rel="noopener">Pedir cotización por WhatsApp</a>` : ''}
+        ${d.telefono && !waNum(d.whatsapp) ? `<a class="btn" href="tel:${esc(d.telefono)}">Llamar</a>` : ''}
+        <button class="btn" data-copiar="${esc(d.id)}">Copiar mensaje</button>
+        ${rutaUrl(d) ? `<a class="btn" href="${esc(rutaUrl(d))}" target="_blank" rel="noopener">Ruta a ${esc(REF.nombre || 'la referencia')}</a>` : ''}
+        ${!waNum(d.whatsapp) ? `<small>${d.wa_en_aviso ? 'El WhatsApp está dentro del aviso (pide formulario)' : 'Sin WhatsApp: contactar desde el aviso'}</small>` : ''}</div>
+      <div class="foot"><span>visto ${esc(String(d.primer_visto || '').slice(0, 10))} · pts ${d.puntaje}${also ? ` · <span class="also">también en ${also}</span>` : ''}</span>
+        <a href="${esc(d.url)}" target="_blank" rel="noopener">Ver aviso →</a></div>
+      ${segHtml(d)}
+    </div></article>`;
+}
+
+function segHtml(d) {
+  const s = seg(d.id), fav = esFav(d);
+  return `<div class="seg" data-id="${esc(d.id)}">
+    <button class="ico ${fav ? 'on' : ''}" data-act="fav" title="Favorito" aria-pressed="${fav}">★</button>
+    <button class="ico ${s.desc ? 'on x' : ''}" data-act="desc" title="Descartar" aria-pressed="${!!s.desc}">✕</button>
+    <select data-act="estado" aria-label="Estado del contacto">${ESTADOS.map(([v, l]) => `<option value="${v}" ${(s.estado || '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+    <input data-act="precio" inputmode="numeric" placeholder="$ cotizado" value="${esc(s.precio || '')}" aria-label="Precio cotizado">
+    <input data-act="nota" class="nota-in" placeholder="Nota (qué respondió, fecha de entrega…)" value="${esc(s.nota || '')}" aria-label="Nota">
+  </div>`;
+}
+function filtroSeg(d, v) {
+  const s = seg(d.id), e = s.estado || '';
+  if (v === 'x') return esDesc(d);
+  if (esDesc(d)) return false;
+  return !v || (v === 'f' ? esFav(d) : v === 'c' ? !!e : v === 'q' ? ['cotizacion', 'visita', 'visitado', 'loquiero'].includes(e) || !!s.precio
+    : v === 'v' ? ['visita', 'visitado', 'loquiero'].includes(e) : !e);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.seg [data-act="fav"], .seg [data-act="desc"]');
+  if (!b) return;
+  const id = b.closest('.seg').dataset.id, d = DATOS.find(x => x.id === id);
+  setSeg(id, b.dataset.act === 'fav' ? { fav: !esFav(d) } : { desc: !seg(id).desc });
+  render();
+});
+document.addEventListener('change', e => {
+  const el = e.target.closest('.seg [data-act]');
+  if (!el || el.tagName === 'BUTTON') return;
+  const id = el.closest('.seg').dataset.id, k = el.dataset.act;
+  setSeg(id, { [k]: k === 'precio' ? el.value.replace(/[^\d]/g, '') : el.value });
+  if (k === 'estado') render();
+});
+
+// ---- vistas: tarjetas, mapa, comparador
+let VISTA = 'tarjetas', ULTIMOS = [], MAPA = null, CAPA = null;
+function cambiarVista(v) {
+  VISTA = v;
+  document.querySelectorAll('.tab').forEach(t => { t.classList.toggle('on', t.dataset.vista === v); t.setAttribute('aria-selected', t.dataset.vista === v); });
+  $('#grid').hidden = v !== 'tarjetas'; $('#mapaWrap').hidden = v !== 'mapa'; $('#comp').hidden = v !== 'comp';
+  render();
+}
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => cambiarVista(t.dataset.vista)));
+
+function pintarMapa(xs) {
+  if (!window.L) { $('#mapa').innerHTML = '<div class="empty">No cargó el mapa (¿sin internet?).</div>'; return; }
+  if (!MAPA) {
+    MAPA = L.map('mapa').setView([REF.lat, REF.lon], 13);
+    // tiles de CARTO (datos OSM): los de tile.openstreetmap.org dan 403 desde file:// porque exigen Referer
+    const oscuro = window.matchMedia('(prefers-color-scheme: dark)').matches, M = META.mapa || {};
+    const base = (oscuro ? M.oscuro : M.claro) || `https://basemaps.cartocdn.com/${oscuro ? 'dark_all' : 'rastertiles/voyager'}/{z}/{x}/{y}.png`;
+    L.tileLayer(base + (M.clave ? `?key=${encodeURIComponent(M.clave)}` : ''), {
+      maxZoom: 19, attribution: '© OpenStreetMap · © CARTO' }).addTo(MAPA);
+    L.circle([REF.lat, REF.lon], { radius: REF.a_pie_km * 1000, color: '#0f766e', weight: 1, fillOpacity: .06 }).addTo(MAPA);
+    L.circle([REF.lat, REF.lon], { radius: REF.carro_km * 1000, color: '#0f766e', weight: 1, dashArray: '4', fillOpacity: .02 }).addTo(MAPA);
+    L.marker([REF.lat, REF.lon], { title: REF.nombre }).addTo(MAPA).bindPopup(`<b>${esc(REF.nombre)}</b>`);
+  }
+  setTimeout(() => MAPA.invalidateSize(), 50);
+  if (CAPA) CAPA.remove();
+  CAPA = L.layerGroup().addTo(MAPA);
+  for (const d of xs) {
+    const p = d.lat && d.lon ? [d.lat, d.lon] : d.punto;
+    if (!p) continue;
+    const col = esFav(d) ? '#d97706' : d.vigilada ? '#16a34a' : d.nuevo ? '#ea580c' : '#64748b';
+    L.circleMarker(p, { radius: esFav(d) ? 8 : 6, color: '#fff', weight: 1, fillColor: col, fillOpacity: .9 }).addTo(CAPA)
+      .bindPopup(`<b>${fmt(d.total)}</b> · ${d.area ? Math.round(d.area) + ' m²' : 'm² ?'}<br>${esc(d.barrio || d.zona)} · ${esc(d.tipo)}<br>${esc(distTxt(d))}<br>
+        ${waNum(d.whatsapp) ? `<a href="https://wa.me/${waNum(d.whatsapp)}?text=${encodeURIComponent(mensaje(d))}" target="_blank" rel="noopener">WhatsApp</a> · ` : ''}<a href="${esc(d.url)}" target="_blank" rel="noopener">Ver aviso</a>`);
+  }
+}
+
+function pintarComparador() {
+  const fs = DATOS.filter(d => esFav(d) && !esDesc(d)).sort((a, b) => b.puntaje - a.puntaje);
+  if (!fs.length) { $('#comp').innerHTML = '<div class="empty">Marca avisos con ★ para compararlos acá.</div>'; return; }
+  const si = (d, f) => d.features.includes(f) ? '✓' : (OBLIG.includes(f) || ['nevera', 'lavadora', 'unidad cerrada'].includes(f) ? '?' : '—');
+  const filas = [
+    ['', d => d.img ? `<img src="${esc(d.img)}" alt="" loading="lazy">` : ''],
+    ['Barrio', d => `<b>${esc(d.barrio || d.zona)}</b><br><small>${esc(d.zona)} · ${esc(d.tipo)}</small>`],
+    ['Total con admin', d => `<b>${fmt(d.total)}</b>`],
+    ['Canon + admin', d => d.admin != null ? `${fmt(d.canon)} + ${fmt(d.admin)}` : esc(d.admin_nota || 'admin ?')],
+    ['Cotizado', d => seg(d.id).precio ? fmt(+seg(d.id).precio) : '—'],
+    ['Entrada estimada', d => esc(estimacion(d).split(' · ')[0].replace('Entrada nov ≈ ', ''))],
+    ['Área', d => d.area ? `${Math.round(d.area)} m²` : '?'],
+    ['Hab / baños', d => `${d.habs ?? '?'} / ${d.banos ?? '?'}`],
+    ['Estrato', d => d.estrato ?? '?'],
+    ['A ' + (REF.nombre || 'referencia'), d => esc(d.min_carro != null ? `${d.min_carro} min carro · ${d.min_pie ?? '?'} a pie` : d.dist_km != null ? d.dist_km.toFixed(1) + ' km' : '?')],
+    ...['unidad cerrada', 'parqueadero', 'nevera', 'lavadora', 'ascensor', 'piso alto', 'tranquilo', 'remodelado', 'amoblado (negociable)'].map(f => [f[0].toUpperCase() + f.slice(1), d => si(d, f)]),
+    ['Estado', d => esc((ESTADOS.find(([v]) => v === (seg(d.id).estado || '')) || [, ''])[1])],
+    ['Nota', d => esc(seg(d.id).nota || '')],
+    ['Puntaje', d => d.puntaje],
+    ['', d => `${waNum(d.whatsapp) ? `<a class="btn wa" href="https://wa.me/${waNum(d.whatsapp)}?text=${encodeURIComponent(mensaje(d))}" target="_blank" rel="noopener">WhatsApp</a> ` : ''}<a class="btn" href="${esc(d.url)}" target="_blank" rel="noopener">Aviso</a>`],
+  ];
+  $('#comp').innerHTML = `<div class="tw"><table><tbody>${filas.map(([l, f]) => `<tr><th>${esc(l)}</th>${fs.map(d => `<td>${f(d)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+
+// ---- exportar / importar seguimiento
+$('#exportar').addEventListener('click', () => {
+  const datos = Object.fromEntries(Object.entries(SEG).map(([id, s]) => [id, Object.assign({}, s, (() => {
+    const d = DATOS.find(x => x.id === id); return d ? { url: d.url, barrio: d.barrio, total: d.total } : {};
+  })())]));
+  const a = Object.assign(document.createElement('a'), {
+    href: URL.createObjectURL(new Blob([JSON.stringify(datos, null, 1)], { type: 'application/json' })),
+    download: `arriendos-seguimiento-${new Date().toISOString().slice(0, 10)}.json` });
+  a.click(); URL.revokeObjectURL(a.href);
+});
+$('#importar').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try { Object.assign(SEG, JSON.parse(await f.text())); localStorage.setItem(SEG_LS, JSON.stringify(SEG)); } catch (err) {}
+  render();
+});
+CAMPOS().forEach(el => el.addEventListener(el.type === 'range' || el.type === 'search' ? 'input' : 'change', render));
+function resetFiltros() {
+  CAMPOS().forEach((i, n) => i.type === 'checkbox' ? i.checked = DEFAULTS[n] : i.value = DEFAULTS[n]);
+  try { localStorage.removeItem(LS); } catch (e) {}
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+$('#limpiar').addEventListener('click', resetFiltros);
+document.addEventListener('click', e => { if (e.target.closest('[data-reset]')) resetFiltros(); });
+$('#tgl').addEventListener('click', () => {
+  const abierto = $('#panel').classList.toggle('cerrado') === false;
+  $('#tgl').setAttribute('aria-expanded', abierto);
+});
+if (window.matchMedia('(max-width: 700px)').matches) $('#panel').classList.add('cerrado');
+cargarFiltros();
+render();
+</script>
+</body>
+</html>

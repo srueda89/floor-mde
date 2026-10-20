@@ -1,0 +1,1577 @@
+"""Arriendos MDE: junta avisos de arriendo de varios portales, filtra por criterios
+y arma un reporte HTML con lo nuevo desde la última corrida.
+
+Uso:
+    python arriendos.py              # corre todo y guarda estado
+    python arriendos.py --abrir      # abre el reporte al terminar
+    python arriendos.py --solo fincaraiz --sin-guardar   # prueba una fuente sin tocar el estado
+
+Solo stdlib. Config en config.json; marcas (descartados/favoritos/notas) en data/marcas.json.
+"""
+import argparse
+import csv
+import datetime as dt
+import html
+import json
+import math
+import os
+import re
+import sys
+import time
+import unicodedata
+import urllib.error
+import urllib.parse
+import urllib.request
+import webbrowser
+
+BASE = os.path.dirname(os.path.abspath(__file__))
+DATA = os.path.join(BASE, "data")
+REPORTES = os.path.join(BASE, "reportes")
+UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0 Safari/537.36"
+PAUSA = 0.8  # segundos entre requests al mismo sitio
+
+LOG = []
+
+
+def log(msg):
+    LOG.append(msg)
+    print(msg, flush=True)
+
+
+# ---------------------------------------------------------------- HTTP
+
+def http_get(url, headers=None, intentos=3, encoding=None):
+    h = {"User-Agent": UA, "Accept-Language": "es-CO,es;q=0.9"}
+    h.update(headers or {})
+    for i in range(intentos):
+        try:
+            r = urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=40)
+            cuerpo = r.read()
+            time.sleep(PAUSA)
+            return cuerpo.decode(encoding or r.headers.get_content_charset() or "utf-8", "replace")
+        except (urllib.error.URLError, TimeoutError) as e:
+            if i == intentos - 1:
+                raise
+            time.sleep(3 * (i + 1))
+
+
+# ---------------------------------------------------------------- texto
+
+def norm(s):
+    s = unicodedata.normalize("NFKD", str(s or "")).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"\s+", " ", s)
+
+
+def to_int(v):
+    try:
+        if v in (None, ""):
+            return None
+        return int(float(str(v).replace(",", ".")))
+    except ValueError:
+        return None
+
+
+def to_float(v):
+    try:
+        if v in (None, ""):
+            return None
+        return float(str(v).replace(",", "."))
+    except ValueError:
+        return None
+
+
+FEATURES = {
+    "piscina": ["piscina"],
+    "gimnasio": ["gimnasio", " gym", "gym "],
+    "parqueadero": ["parqueadero", "garaje", "parqueo"],
+    "ascensor": ["ascensor"],
+    "balcón": ["balcon", "terraza"],
+    "unidad cerrada": ["unidad cerrada", "conjunto cerrado", "urbanizacion cerrada", "enconjuntocerrado",
+                       "unidad residencial cerrada"],
+    "piso alto": ["piso alto", "pisos altos", "excelente vista", "vista panoramica", "vista a la ciudad"],
+    "remodelado": ["remodelad", "para estrenar", "a estrenar", "moderno", "acabados de lujo", "acabados modernos"],
+    "tranquilo": ["tranquil", "silencios", "sector residencial", "zona residencial"],
+    "sobre vía principal": ["sobre via principal", "sobre la avenida", "sobre avenida"],
+    "corto plazo": ["corto plazo", "contrato flexible", "por meses", "minimo 3 meses", "3 meses", "tres meses",
+                    "6 meses", "seis meses"],
+    "servicios incluidos": ["servicios incluidos", "incluye servicios", "incluidos los servicios", "internet incluido"],
+    "portería 24h": ["porteria 24", "vigilancia 24", "vigilancia las 24", "24 horas", "24hrs"],
+    "lavadora": ["lavadora"],
+    "nevera": ["nevera", "refrigerador"],
+    "zona de ropas": ["zona de ropas", "lavanderia"],
+    "mascotas": ["mascota", "pet friendly", "petfriendly"],
+    "aire acondicionado": ["aire acondicionado", "aireacondicionado"],
+    "agua caliente": ["calentador", "agua caliente"],
+    "gas": ["gas natural", "red de gas", "instalacion de gas", "instalaciongas"],
+}
+NEGACIONES = {
+    "parqueadero": ["sin parqueadero", "no tiene parqueadero", "no cuenta con parqueadero", "no incluye parqueadero"],
+    "ascensor": ["sin ascensor", "no tiene ascensor"],
+    "mascotas": ["no se permiten mascotas", "no mascotas", "sin mascotas", "no acepta mascotas", "no se aceptan mascotas",
+                 "no se admiten mascotas", "no admite mascotas", "no permite mascotas", "no pets", "prohibido mascotas",
+                 "prohibidas las mascotas", "no recibimos mascotas"],
+}
+# Cuando el aviso niega algo explícitamente queda como chip propio (lo usa el filtro de obligatorios).
+NEG_LABEL = {"parqueadero": "sin parqueadero", "ascensor": "sin ascensor", "mascotas": "no admite mascotas"}
+RE_AMOBLADO = re.compile(r"amoblad|amueblad|furnished|amoblamiento completo")
+RE_NO_AMOBLADO = re.compile(r"sin amoblar|no amoblad|sin amueblar|no amueblad|sin muebles|unfurnished|no esta amoblad")
+
+
+def detectar_features(texto, extra=()):
+    t = " " + norm(texto) + " "
+    out = []
+    for f, kws in FEATURES.items():
+        if any(n in t for n in NEGACIONES.get(f, [])):
+            if f not in extra:  # el dato estructurado del portal manda sobre el texto
+                out.append(NEG_LABEL[f])
+        elif any(k in t for k in kws):
+            out.append(f)
+    for f in extra:
+        if f and f not in out:
+            out.append(f)
+    return out
+
+
+def es_amoblado(texto):
+    t = norm(texto)
+    return bool(RE_AMOBLADO.search(t)) and not RE_NO_AMOBLADO.search(t)
+
+
+def tipo_norm(s):
+    t = norm(s)
+    if "estudio" in t:
+        return "apartaestudio"
+    if "casa" in t:
+        return "casa"
+    if "apartamento" in t or "apto" in t:
+        return "apartamento"
+    return t or "?"
+
+
+def cel(n):
+    """Celular colombiano para wa.me (57 + 3xxxxxxxxx) o None. Descarta placeholders tipo 3100000000."""
+    d = re.sub(r"\D", "", str(n or ""))
+    if d.startswith("57") and len(d) == 12:
+        d = d[2:]
+    if len(d) != 10 or d[0] != "3" or re.fullmatch(r"3\d0{7,}", d):
+        return None
+    return "57" + d
+
+
+def registro(**kw):
+    base = dict(id=None, fuente=None, url=None, titulo="", tipo="?", zona="", barrio="", comuna="",
+                canon=None, admin=None, total=None, area=None, habs=None, banos=None, parqueaderos=None,
+                estrato=None, lat=None, lon=None, img=None, publicado=None, descripcion="", features=[],
+                amoblado=False, admin_nota="", contacto="", whatsapp=None, telefono=None, wa_en_aviso=False,
+                direccion="", piso=None, dist_km=None, dist_aprox=False, wa_origen=None, vigilada=None)
+    base.update(kw)
+    if base["estrato"] is not None and not 1 <= base["estrato"] <= 6:  # 0, 110… = sin dato
+        base["estrato"] = None
+    if base["area"] is not None and base["area"] > 1000:  # lotes o errores de digitación
+        base["area"] = None
+    if base["total"] is None and base["canon"]:
+        base["total"] = base["canon"] + (base["admin"] or 0)
+    return base
+
+
+# ---------------------------------------------------------------- fuentes
+
+def fuente_fincaraiz(cfg, crit):
+    sufijo = f"/hasta-{crit['precio_max']}" + ("/incluyendo-expensas" if crit["precio_max_incluye_admin"] else "")
+    for zona, zpath in cfg["zonas"].items():
+        for tipo in crit["tipos"]:
+            tslug = cfg["tipos"].get(tipo)
+            if not tslug:
+                continue
+            pagina, ultima = 1, 1
+            while pagina <= ultima:
+                pag = f"/pagina{pagina}" if pagina > 1 else ""
+                url = f"https://www.fincaraiz.com.co/arriendo/{tslug}/{zpath}{sufijo}{pag}?IDmoneda=4"
+                h = http_get(url)
+                m = re.search(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', h, re.S)
+                if not m:
+                    log(f"  fincaraiz {zona}/{tipo}: sin __NEXT_DATA__ (¿bloqueo o cambio de página?)")
+                    break
+                sf = json.loads(m.group(1))["props"]["pageProps"].get("fetchResult", {}).get("searchFast") or {}
+                info = sf.get("paginatorInfo") or {}
+                ultima = min(info.get("lastPage") or 1, 30)
+                if pagina == 1:
+                    log(f"  fincaraiz {zona}/{tipo}: {info.get('total', 0)} avisos")
+                for it in sf.get("data") or []:
+                    yield _fr_item(it, zona)
+                pagina += 1
+
+
+def _fr_item(it, zona):
+    price = it.get("price") or {}
+    canon = to_int(price.get("amount"))
+    admin = to_int((it.get("commonExpenses") or {}).get("amount")) or None
+    total = to_int(price.get("admin_included")) or None
+    locs = it.get("locations") or {}
+    barrio = ((locs.get("location_main") or {}).get("name") or "")
+    comuna = ((locs.get("commune") or [{}])[0] or {}).get("name", "") if locs.get("commune") else ""
+    facil = [f.get("name", "") for f in (it.get("facilities") or [])]
+    desc = it.get("description") or ""
+    texto = " ".join([it.get("title") or "", desc, " ".join(facil)])
+    ptype = it.get("property_type")
+    ptype = ptype.get("name") if isinstance(ptype, dict) else ptype
+    area = to_float(it.get("m2apto")) or to_float(it.get("m2Built")) or to_float(it.get("m2"))
+    owner = it.get("owner") or {}
+    return registro(
+        contacto=owner.get("name") or "", whatsapp=owner.get("whatsapp_phone") or None,
+        wa_en_aviso=bool(owner.get("has_whatsapp")), direccion=(it.get("address") or "") if it.get("showAddress") else "",
+        piso=to_int(it.get("floor")) or None,
+        id=f"fincaraiz:{it.get('id')}", fuente="fincaraiz", url="https://www.fincaraiz.com.co" + (it.get("link") or ""),
+        titulo=it.get("title") or "", tipo=tipo_norm(ptype), zona=zona, barrio=barrio.title(), comuna=comuna.title(),
+        canon=canon, admin=admin, total=total, area=area, habs=to_int(it.get("rooms") or it.get("bedrooms")),
+        admin_nota="" if admin else "precio con admin (portal)",
+        banos=to_int(it.get("bathrooms")), parqueaderos=to_int(it.get("garage")), estrato=to_int(it.get("stratum")),
+        lat=to_float(it.get("latitude")), lon=to_float(it.get("longitude")), img=it.get("img"),
+        publicado=it.get("created_at"), descripcion=desc,
+        features=detectar_features(texto, ["unidad cerrada"] if it.get("condominium") else []),
+        amoblado=es_amoblado(texto) or any("amoblad" in norm(f) for f in facil))
+
+
+def _m2_initial_results(h):
+    partes = re.findall(r'self\.__next_f\.push\(\[1,"((?:[^"\\]|\\.)*)"\]\)', h)
+    s = "".join(json.loads('"' + p + '"') for p in partes)
+    i = s.find('"initialResults":')
+    if i < 0:
+        return None
+    obj, _ = json.JSONDecoder().raw_decode(s[i + len('"initialResults":'):])
+    return obj
+
+
+def fuente_metrocuadrado(cfg, crit):
+    for zona, zpath in cfg["zonas"].items():
+        for tipo in crit["tipos"]:
+            tslug = cfg["tipos"].get(tipo)
+            if not tslug:
+                continue
+            desde, total = 0, 1
+            while desde < total and desde < 1000:
+                url = (f"https://www.metrocuadrado.com/{tslug}/arriendo/{zpath}/?search=save"
+                       f"&leaseRange=0,{crit['precio_max']}" + (f"&from={desde}" if desde else ""))
+                d = _m2_initial_results(http_get(url))
+                if not d:
+                    log(f"  metrocuadrado {zona}/{tipo}: sin initialResults (¿cambio de página?)")
+                    break
+                total = d.get("totalHits") or 0
+                res = d.get("results") or []
+                if desde == 0:
+                    log(f"  metrocuadrado {zona}/{tipo}: {total} avisos")
+                if not res:
+                    break
+                for r in res:
+                    yield _m2_item(r, zona)
+                desde += len(res)
+
+
+def _m2_item(r, zona):
+    data = r.get("data") or {}
+    canon = to_int(r.get("mvalorarriendo"))
+    admin = to_int(data.get("mvaloradministracion")) or None
+    featured = " ".join(x.strip() for x in (r.get("featured") or []))
+    feat_txt = re.sub(r"([a-z])([A-Z])", r"\1 \2", featured).replace(":S", "")
+    desc = r.get("comment") or ""
+    texto = " ".join([r.get("title") or "", desc, feat_txt])
+    loc = r.get("localizacion") or {}
+    return registro(
+        contacto=data.get("mnombrevisitor") or r.get("OwnerType") or "", whatsapp=cel(r.get("whatsapp")) or cel(r.get("contactPhone")),
+        telefono=r.get("contactPhone") or None,
+        id=f"metrocuadrado:{r.get('midinmueble')}", fuente="metrocuadrado", url="https://www.metrocuadrado.com" + (r.get("link") or ""),
+        titulo=r.get("title") or "", tipo=tipo_norm((r.get("mtipoinmueble") or {}).get("nombre")), zona=zona,
+        barrio=(r.get("mbarrio") or "").title(), comuna=(r.get("mnombrecomunbarrio") or "").title(),
+        canon=canon, admin=admin, area=to_float(r.get("areaprivada")) or to_float(r.get("marea")),
+        admin_nota="" if admin else "admin no informada",
+        habs=to_int(r.get("mnrocuartos")), banos=to_int(r.get("mnrobanos")), parqueaderos=to_int(r.get("mnrogarajes")),
+        estrato=to_int(r.get("estrato")), lat=to_float(loc.get("lat")), lon=to_float(loc.get("lon")),
+        img=r.get("imageLink"), publicado=None, descripcion=desc,
+        features=detectar_features(texto, ["parqueadero"] if (to_int(r.get("mnrogarajes")) or 0) > 0 else []),
+        amoblado=es_amoblado(texto) or "amoblado:S" in featured)
+
+
+def _cc_get(path):
+    h = http_get("https://www.ciencuadras.com" + path)
+    m = re.search(r'<script id="result-state"[^>]*>(.*?)</script>', h, re.S)
+    if not m:
+        return None
+    s = m.group(1)
+    for a, b in [("&q;", '"'), ("&s;", "'"), ("&l;", "<"), ("&g;", ">"), ("&a;", "&")]:
+        s = s.replace(a, b)
+    for k, v in json.loads(s).items():
+        if k.startswith("results-"):
+            return v.get("data")
+    return None
+
+
+def fuente_ciencuadras(cfg, crit):
+    for zona, zpath in cfg["zonas"].items():
+        for tipo in crit["tipos"]:
+            tslug = cfg["tipos"].get(tipo)
+            if not tslug:
+                continue
+            vistos, truncados = 0, 0
+            pila = [(cfg.get("precio_desde", 600000), crit["precio_max"])]
+            while pila:
+                lo, hi = pila.pop()
+                d = _cc_get(f"/arriendo/{tslug}/{zpath}/desde-{lo}/hasta-{hi}")
+                if not d:
+                    log(f"  ciencuadras {zona}/{tipo} {lo}-{hi}: sin datos")
+                    continue
+                res = d.get("results") or []
+                total = d.get("total") or 0
+                if total > len(res) and hi - lo >= 100000:
+                    mid = (lo + hi) // 2 // 50000 * 50000
+                    if lo < mid < hi:
+                        pila += [(lo, mid), (mid, hi)]
+                        continue
+                if total > len(res):
+                    truncados += total - len(res)
+                for r in res:
+                    vistos += 1
+                    yield _cc_item(r, zona)
+            log(f"  ciencuadras {zona}/{tipo}: {vistos} leídos" + (f" (≈{truncados} sin leer por límite de página)" if truncados else ""))
+
+
+def _cc_item(r, zona):
+    coords = r.get("coordinates") or {}
+    extra = []
+    if str(r.get("gym")) == "1":
+        extra.append("gimnasio")
+    if str(r.get("communalPool")) == "1" or str(r.get("privatePool")) == "1":
+        extra.append("piscina")
+    if (to_int(r.get("garages")) or 0) > 0:
+        extra.append("parqueadero")
+    tipo = tipo_norm(r.get("realEstateType"))
+    barrio = r.get("neighborhoodUser") or r.get("neighborhood") or ""
+    return registro(
+        whatsapp=cel(r.get("contactWhatsapp")) or cel(r.get("contactPhone")), telefono=r.get("contactPhone") or None,
+        id=f"ciencuadras:{r.get('id')}", fuente="ciencuadras", url="https://www.ciencuadras.com" + (r.get("url") or ""),
+        titulo=f"{r.get('realEstateType', '')} en arriendo, {barrio.title()}", tipo=tipo, zona=zona,
+        barrio=barrio.title(), comuna=(r.get("locality") or "").title(), canon=to_int(r.get("rentPrice")),
+        admin=to_int(r.get("adminValue")) or None, admin_nota="admin incluida (portal)", area=to_float(r.get("privateArea")) or to_float(r.get("area")),
+        habs=to_int(r.get("rooms")), banos=to_int(r.get("baths")), parqueaderos=to_int(r.get("garages")),
+        estrato=to_int(r.get("stratum")), lat=to_float(coords.get("latitude")), lon=to_float(coords.get("longitude")),
+        img=r.get("image"), publicado=(r.get("createdAt") or "")[:10] or None, descripcion="",
+        features=detectar_features(r.get("url") or "", extra), amoblado="amoblad" in norm(r.get("url")))
+
+
+def _hashid(num, salt="PRS.Is.Great.2024*", min_len=8):
+    """Hashids mínimo (lo usa Prointegral en las URLs de detalle)."""
+    def shuffle(a, s):
+        a = list(a)
+        if not s:
+            return "".join(a)
+        acc = v = 0
+        for i in range(len(a) - 1, 0, -1):
+            v %= len(s)
+            n = ord(s[v])
+            acc += n
+            j = (n + v + acc) % i
+            a[i], a[j] = a[j], a[i]
+            v += 1
+        return "".join(a)
+    alpha = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890"
+    seps = "".join(c for c in "cfhistuCFHISTU" if c in alpha)
+    alpha = "".join(c for c in alpha if c not in seps)
+    seps = shuffle(seps, salt)
+    if not seps or len(alpha) / len(seps) > 3.5:
+        sl = max(2, -(-len(alpha) * 2 // 7))
+        if sl > len(seps):
+            d = sl - len(seps)
+            seps += alpha[:d]
+            alpha = alpha[d:]
+        else:
+            seps = seps[:sl]
+    alpha = shuffle(alpha, salt)
+    gc = -(-len(alpha) // 12)
+    guards, alpha = alpha[:gc], alpha[gc:]
+    nid = num % 100
+    ret = lot = alpha[nid % len(alpha)]
+    alpha = shuffle(alpha, (lot + salt + alpha)[:len(alpha)])
+    h, n = "", num
+    while True:
+        h = alpha[n % len(alpha)] + h
+        n //= len(alpha)
+        if not n:
+            break
+    ret += h
+    if len(ret) < min_len:
+        ret = guards[(nid + ord(ret[0])) % len(guards)] + ret
+        if len(ret) < min_len:
+            ret += guards[(nid + ord(ret[2])) % len(guards)]
+    half = len(alpha) // 2
+    while len(ret) < min_len:
+        alpha = shuffle(alpha, alpha)
+        ret = alpha[half:] + ret + alpha[:half]
+        ex = len(ret) - min_len
+        if ex > 0:
+            ret = ret[ex // 2:ex // 2 + min_len]
+    return ret
+
+
+def _slug(s):
+    return re.sub(r"[^a-z0-9-]", "", norm(s).replace(" ", "-"))
+
+
+def _si(v):
+    return v not in (None, "", "0", 0, "false", False, "F", "N", "No")
+
+
+def fuente_prointegral(cfg, crit):
+    for zona, mun in cfg["municipios"].items():
+        for tipo in crit["tipos"]:
+            tid = cfg["tipos"].get(tipo)
+            if not tid:
+                continue
+            offset, total = 0, 1
+            while offset < total:
+                q = urllib.parse.urlencode({"operation_type_id": 1, "department_id": 2, "municipality_id": mun,
+                                            "property_types[]": tid, "price_max": crit["precio_max"], "area_min": crit["area_min"],
+                                            "offset": offset, "limit": 50})
+                try:
+                    d = json.loads(http_get("https://admin.prointegral.com/api/properties/search?" + q,
+                                            {"Origin": "https://www.prointegral.com", "Accept": "application/json"}, intentos=1))
+                except urllib.error.HTTPError as e:
+                    if e.code == 404:  # sin resultados
+                        log(f"  prointegral {zona}/{tipo}: 0 avisos")
+                        break
+                    raise
+                total = d.get("total") or 0
+                props = d.get("properties") or []
+                if offset == 0:
+                    log(f"  prointegral {zona}/{tipo}: {total} avisos")
+                if not props:
+                    break
+                for p in props:
+                    f = {x["name"]: x.get("feat_value") for x in p.get("features") or []}
+                    mun_n = (p.get("municipality") or {}).get("name", "")
+                    sec = (p.get("sector") or {}).get("name") or p.get("other_sector") or ""
+                    ptn = (p.get("property_type") or {}).get("name", "")
+                    extra = [n for k, n in (("swimming_pool", "piscina"), ("gym", "gimnasio"), ("elevators", "ascensor"))
+                             if _si(f.get(k))] + (["parqueadero"] if _si(f.get("parking")) else [])
+                    desc = p.get("description") or ""
+                    admin = to_int(p.get("admin_price")) or None
+                    tels = [x.get("number") for x in ((p.get("customer") or {}).get("phones") or [])]
+                    yield registro(
+                        contacto="Prointegral", whatsapp=cel(p.get("realtor_whatsapp")) or next((cel(t) for t in tels if cel(t)), None),
+                        telefono=p.get("realtor_phone") or next(iter(tels), None),
+                        id=f"prointegral:{p['id']}", fuente="prointegral",
+                        url=f"https://www.prointegral.com/property/{_slug(ptn)}-en-arriendo/{_slug(mun_n)}/{_slug(sec)}/{_hashid(p['id'])}/ot/{_hashid(1)}/{p.get('code')}",
+                        titulo=f"{ptn} en arriendo en {sec}", tipo=tipo_norm(ptn), zona=zona, barrio=sec.title(), comuna=mun_n,
+                        canon=to_int(p.get("rent_price")), admin=admin, admin_nota="" if admin else "admin no informada",
+                        area=to_float(p.get("build_area")), habs=to_int(f.get("alcoves")), banos=to_int(f.get("bathrooms")),
+                        parqueaderos=to_int(f.get("parking")), estrato=to_int(p.get("stratum")),
+                        lat=to_float(p.get("lat")), lon=to_float(p.get("lng")), img=p.get("photo"),
+                        publicado=(p.get("published_at") or "")[:10] or None, descripcion=desc,
+                        features=detectar_features(desc, extra), amoblado=_si(f.get("furnished")) or es_amoblado(desc))
+                offset += len(props)
+
+
+def fuente_albertoalvarez(cfg, crit):
+    for zona, q0 in cfg["consultas"].items():
+        for tipo in crit["tipos"]:
+            tslug = cfg["tipos"].get(tipo)
+            if not tslug:
+                continue
+            pagina, ultima, n = 1, 1, 0
+            while pagina <= min(ultima, 40):
+                q = dict(q0, type=tslug, o=2, page=pagina)  # o=2: precio ascendente
+                d = json.loads(http_get("https://backend.albertoalvarez.com/api/mobilia/properties/search?" + urllib.parse.urlencode(q),
+                                        {"Accept": "application/json"}))["body"]["Properties"]
+                ultima = d.get("last_page") or 1
+                caro = False
+                for p in d.get("data") or []:
+                    precio = to_int(p.get("Price")) or 0
+                    if precio > crit["precio_max"]:
+                        caro = True
+                        break
+                    n += 1
+                    cf, hf = p.get("CondominiumFeatures") or {}, p.get("HouseholdFeatures") or {}
+                    flags = norm(" ".join(k for k, v in {**cf, **hf}.items() if _si(v)))
+                    extra = [n_ for k, n_ in (("pool", "piscina"), ("gym", "gimnasio"), ("elevator", "ascensor"),
+                                              ("balcon", "balcón"), ("washer", "lavadora"), ("fridge", "nevera")) if k in flags]
+                    if (to_int(p.get("Parking")) or 0) > 0:
+                        extra.append("parqueadero")
+                    desc = p.get("Description") or ""
+                    city = q0.get("city", "")
+                    yield registro(
+                        contacto="Alberto Álvarez" + (f" · {p['AgentFullname'].title()}" if p.get("AgentFullname") else ""),
+                        whatsapp=cel(p.get("PortalPhone")) or cel(p.get("BranchPhone")), telefono=p.get("BranchPhone") or None,
+                        id=f"albertoalvarez:{p['PropertyId']}", fuente="albertoalvarez",
+                        url=f"https://albertoalvarez.com/inmuebles/detalle/arrendamientos/{tslug}/{p['PropertyId']}/{q0.get('zone') or city}-{city}",
+                        titulo=f"{(p.get('PropertyType') or '').title()} en arriendo {(p.get('Neighborhood') or '').title()}",
+                        tipo=tipo_norm(p.get("PropertyType") or tslug), zona=zona, barrio=(p.get("Neighborhood") or "").title(),
+                        comuna=(p.get("Zone") or "").title(), canon=precio, admin=None, admin_nota="admin no informada",
+                        area=to_float(p.get("BuiltArea")), habs=to_int(p.get("Rooms")), banos=to_int(p.get("Bathrooms")),
+                        parqueaderos=to_int(p.get("Parking")), estrato=to_int(p.get("Stratum")),
+                        lat=to_float(p.get("Latitude")), lon=to_float(p.get("Longitude")),
+                        img=((p.get("PropertyPhoto") or [{}])[0] or {}).get("PhotoName"),
+                        publicado=(p.get("CreatedAt") or "")[:10] or None, descripcion=desc,
+                        features=detectar_features(desc, extra), amoblado=es_amoblado(desc))
+                if caro:
+                    break
+                pagina += 1
+            log(f"  albertoalvarez {zona}/{tipo}: {n} hasta el tope de precio")
+
+
+def fuente_espaciourbano(cfg, crit):
+    for zona, spec in cfg["consultas"].items():
+        for tipo in crit["tipos"]:
+            tid = cfg["tipos"].get(tipo)
+            if not tid:
+                continue
+            barrios = spec.get("barrios") or [None]
+            n = 0
+            for barrio in barrios:
+                offset = 0
+                while offset < 2000:
+                    params = {"pCiudad": spec["pCiudad"], "pTipoInmueble": tid, "nCiudad": spec["nCiudad"]}
+                    if barrio:
+                        params["nBarrio"] = barrio
+                    params["offset"] = offset
+                    pagina = "resumen_barrio_arriendos.asp" if barrio else "resumen_ciudad_arriendos.asp"
+                    s = http_get(f"https://www.espaciourbano.com/{pagina}?" + urllib.parse.urlencode(params, encoding="latin-1"),
+                                 encoding="latin-1")
+                    bloques = re.split(r'<div class="row" align="center">', s)[1:]
+                    ids_pag, nuevos_pag = 0, 0
+                    for blk in bloques:
+                        m = re.search(r'Anuncio (\d+) - ([^<]*)</p>\s*<h3>([^<]*)</h3>', blk)
+                        if not m:
+                            continue
+                        ids_pag += 1
+                        rid = f"espaciourbano:{m.group(1)}"
+                        if rid not in VISTOS_PREVIOS:
+                            nuevos_pag += 1
+                        nums = re.findall(r'font-size:20px;color:gray">\s*([\d.,]+)', blk)
+                        precio = re.search(r'Precio \$([\d,\.]+)', blk)
+                        desc_m = re.search(r'</h3></p>\s*<p>(.*?)</p>', blk, re.S)
+                        img = re.search(r'<img src="([^"]+fotos[^"]+)"', blk)
+                        desc = html.unescape(re.sub(r"<[^>]+>", " ", desc_m.group(1))).strip() if desc_m else ""
+                        titulo = html.unescape(m.group(3)).strip()
+                        n += 1
+                        yield registro(
+                            id=rid, fuente="espaciourbano", url=f"https://www.espaciourbano.com/Ficha.asp?xId={m.group(1)}",
+                            titulo=titulo, tipo=tipo, zona=zona, barrio=html.unescape(m.group(2)).strip().title(),
+                            canon=to_int(re.sub(r"\D", "", precio.group(1))) if precio else None,
+                            admin=None, admin_nota="admin no informada",
+                            habs=to_int(nums[0]) if nums else None, banos=to_int(nums[1]) if len(nums) > 1 else None,
+                            parqueaderos=to_int(nums[2]) if len(nums) > 2 else None,
+                            area=to_float(nums[3]) if len(nums) > 3 else None,
+                            img=urllib.parse.urljoin("https://www.espaciourbano.com/", img.group(1)) if img else None,
+                            descripcion=desc, features=detectar_features(titulo + " " + desc),
+                            amoblado=es_amoblado(titulo + " " + desc))
+                    # avisos de más reciente a más viejo: si la página ya era toda conocida, no seguir
+                    if ids_pag < 50 or (VISTOS_PREVIOS and nuevos_pag == 0):
+                        break
+                    offset += 50
+            log(f"  espaciourbano {zona}/{tipo}: {n} leídos")
+
+
+def fuente_houm(cfg, crit):
+    for zona in cfg["comunas"]:
+        pagina, n = 1, 0
+        while pagina and pagina < 20:
+            q = urllib.parse.urlencode({"for_rental": "true", "mode": "rent", "country": "Colombia", "region": "Antioquia",
+                                        "comuna": zona, "min_m_terreno": crit["area_min"], "page": pagina})
+            d = json.loads(http_get("https://apis.houm.com/backend/properties/marketplace/?" + q, {"Accept": "application/json"}))
+            for p in d.get("results") or []:
+                pd = (p.get("property_details") or [{}])[0] or {}
+                nb = p.get("neighborhood") or {}
+                precios = p.get("price") or [{}]
+                canon = to_int(next((x.get("value") for x in precios if x.get("default")), precios[0].get("value")))
+                gc = to_int(pd.get("gc")) or None
+                incluida = bool(pd.get("is_common_expenses_included"))
+                n += 1
+                yield registro(
+                    id=f"houm:{p['id']}", fuente="houm",
+                    url=f"https://houm.com/co/arriendo-{p.get('type')}-antioquia/{urllib.parse.quote((p.get('comuna') or '').lower())}/{p['id']}",
+                    titulo=f"{p.get('type')} en {nb.get('neighborhood')}", tipo=tipo_norm("apartamento" if p.get("type") == "departamento" else p.get("type")),
+                    zona=zona, barrio=(nb.get("neighborhood") or "").title(), canon=canon,
+                    admin=None if incluida else gc, admin_nota="admin incluida (portal)" if incluida else ("" if gc else "admin no informada"),
+                    area=to_float(pd.get("m_construidos")), habs=to_int(pd.get("dormitorios")), banos=to_int(pd.get("banos")),
+                    parqueaderos=to_int(pd.get("estacionamientos")), lat=to_float(pd.get("latitud")), lon=to_float(pd.get("longitud")),
+                    img=((p.get("photos") or [{}])[0] or {}).get("url"), publicado=(p.get("last_publication_date") or "")[:10] or None,
+                    features=["parqueadero"] if (to_int(pd.get("estacionamientos")) or 0) > 0 else [],
+                    amoblado=_si(pd.get("amoblado")))
+            pagina = pagina + 1 if d.get("next") else None
+        log(f"  houm {zona}: {n} leídos")
+
+
+def fuente_santafe(cfg, crit):
+    for tipo in crit["tipos"]:
+        rtype = cfg["tipos"].get(tipo)
+        if not rtype:
+            continue
+        pagina, n, refs = 1, 0, set()
+        while pagina <= 30:
+            q = ([("bussines_type", "Arrendar")] + [("sector", s) for s in cfg["sectores"]]
+                 + [("real_estate_type", rtype), ("desde", 0), ("hasta", crit["precio_max"]), ("page", pagina)])
+            try:
+                s = http_get("https://www.arrendamientossantafe.com/propiedades/?" + urllib.parse.urlencode(q))
+            except urllib.error.HTTPError as e:
+                if e.code == 404:
+                    break
+                raise
+            cards = s.split('property-card">')[1:]
+            refs_pag = set(re.findall(r'href="/propiedad/([^/"]+)/', s))
+            if not cards or refs_pag <= refs:  # pasada la última página repite resultados
+                break
+            refs |= refs_pag
+            for c in cards:
+                def g(rx):
+                    m = re.search(rx, c, re.S)
+                    return m.group(1).strip() if m else None
+                ref = g(r'href="/propiedad/([^/"]+)/')
+                if not ref:
+                    continue
+                t = g(r"Tipo:\s*([^<]+)") or rtype
+                if tipo_norm(t) != tipo:
+                    continue
+                barrio = html.unescape(g(r"Ubicaci.n:\s*([^<]+)") or "")
+                n += 1
+                yield registro(
+                    contacto="Arrendamientos Santa Fe", whatsapp=cel(cfg.get("whatsapp")),
+                    id=f"santafe:{ref}", fuente="santafe", url=f"https://www.arrendamientossantafe.com/propiedad/{ref}/",
+                    titulo=f"{t} en arriendo, {barrio.title()}", tipo=tipo, zona=_zona_por_texto(barrio, cfg.get("zona_por_sector", {})),
+                    barrio=barrio.title(), canon=to_int(re.sub(r"\D", "", g(r'class="precio[^"]*">\s*<p[^>]*>\s*\$([\d.]+)') or "")),
+                    admin=None, admin_nota="admin no informada", area=to_float(g(r'class="area">([\d.,]+)m')),
+                    habs=to_int(g(r'bed-icon[^>]*>(\d+)')), parqueaderos=to_int(g(r'car-icon[^>]*>(\d+)')),
+                    img=g(r"background-image:\s*url\(['\"]?([^)'\"]+)"),
+                    features=["parqueadero"] if (to_int(g(r'car-icon[^>]*>(\d+)')) or 0) > 0 else [])
+            pagina += 1
+        log(f"  santafe {tipo}: {n} leídos")
+
+
+def _zona_por_texto(texto, mapa):
+    t = norm(texto)
+    for clave, zona in mapa.items():
+        if norm(clave) in t:
+            return zona
+    return "Otra"
+
+
+# Barrio de Medellín → zona, para las fuentes que solo traen barrio. Lo más específico primero (gana la primera clave).
+ZONA_POR_BARRIO_MDE = {
+    "alto de las palmas": "El Poblado", "via las palmas": "El Poblado",  # la loma de Las Palmas no es el barrio Las Palmas
+    "san diego": "San Diego", "las palmas": "San Diego", "asomadera": "San Diego",
+    "guayabal": "Guayabal", "cristo rey": "Guayabal", "cristorey": "Guayabal", "campo amor": "Guayabal",
+    "la colina": "Guayabal", "trinidad": "Guayabal", "el rodeo": "Guayabal", "santa fe": "Guayabal",
+    "poblado": "El Poblado", "aguacatala": "El Poblado", "castropol": "El Poblado", "alejandria": "El Poblado",
+    "astorga": "El Poblado", "ciudad del rio": "El Poblado", "campestre": "El Poblado", "castillo": "El Poblado",
+    "diamante": "El Poblado", "tesoro": "El Poblado", "la florida": "El Poblado", "lalinde": "El Poblado",
+    "las lomas": "El Poblado", "las santas": "El Poblado", "encierro": "El Poblado", "gonzalez": "El Poblado",
+    "loma del indio": "El Poblado", "balsos": "El Poblado", "naranjos": "El Poblado", "los parra": "El Poblado",
+    "manila": "El Poblado", "milla de oro": "El Poblado", "patio bonito": "El Poblado", "provenza": "El Poblado",
+    "san lucas": "El Poblado", "santa maria de los angeles": "El Poblado", "transversal": "El Poblado",
+    "vizcaya": "El Poblado", "intercontinental": "El Poblado", "barrio colombia": "El Poblado",
+}
+_ZONA_CFG = None
+
+
+def _zona_cfg():
+    """Sección zona de config.json (caja y barrios_ok): las fuentes nuevas la usan para no pedir fichas de lo que evaluar() descarta."""
+    global _ZONA_CFG
+    if _ZONA_CFG is None:
+        _ZONA_CFG = (cargar(os.path.join(BASE, "config.json"), {}) or {}).get("zona", {})
+    return _ZONA_CFG
+
+
+def _zona_mde(municipio, barrio):
+    """Envigado entero es zona; en Medellín decide el barrio ('Otra' si no se reconoce)."""
+    if "envigado" in norm(municipio):
+        return "Envigado"
+    return _zona_por_texto(barrio, ZONA_POR_BARRIO_MDE)
+
+
+def _en_zona(municipio, barrio, lat=None, lon=None):
+    """Mismo criterio que evaluar(): coordenadas contra la caja; sin ellas, zona conocida o barrio de barrios_ok."""
+    z = _zona_cfg()
+    if lat and lon and "lat_min" in z:
+        return z["lat_min"] <= lat <= z["lat_max"] and z["lon_min"] <= lon <= z["lon_max"]
+    if _zona_mde(municipio, barrio) != "Otra":
+        return True
+    b = norm(f"{barrio} {municipio}")
+    return any(k in b for k in z.get("barrios_ok", []))
+
+
+def _cache_ruta(nombre):
+    return os.path.join(DATA, f"cache_{nombre}.json")
+
+
+def _cache_fresco(e, dias):
+    """La entrada del caché se leyó hace menos de `dias` días."""
+    try:
+        return (dt.date.today() - dt.date.fromisoformat(e["leido"])).days < dias
+    except (KeyError, TypeError, ValueError):
+        return False
+
+
+def _num(v):
+    """Primer número de un texto ('85 m2' → 85.0, '$1.200.000' → 1200000 si se le quitan los puntos antes)."""
+    m = re.search(r"\d+(?:[.,]\d+)?", str(v or ""))
+    return to_float(m.group(0)) if m else None
+
+
+def _ld_json(h, tipo=None):
+    """Bloques JSON-LD de la página; con `tipo`, el primero de ese @type (o {})."""
+    out = []
+    for b in re.findall(r'<script type="application/ld\+json">(.*?)</script>', h, re.S):
+        try:
+            out.append(json.loads(b))
+        except ValueError:
+            continue
+    if tipo is None:
+        return out
+    return next((d for d in out if isinstance(d, dict) and norm(d.get("@type")) == norm(tipo)), {})
+
+
+def _aenv_similar(o):
+    """Objeto de 'similares' (payload de Next en la ficha) → datos del caché. Trae coordenadas, cosa que la ficha principal no."""
+    return dict(tipo=o.get("tipo"), municipio=o.get("municipio") or "", barrio=o.get("barrio") or "",
+                titulo=f"{o.get('tipo')} en arriendo · {o.get('ubicacion') or ''}", area=to_float(o.get("area")),
+                habs=to_int(o.get("habitaciones")), banos=to_int(o.get("banos")), garajes=to_int(o.get("garajes")),
+                precio=to_int(o.get("precio")), admin=to_int(o.get("administracion")) or None,  # suele venir "$undefined"
+                estrato=to_int(o.get("estrato")), lat=to_float(o.get("lat")), lon=to_float(o.get("lng")),
+                img=o.get("imagen"), descripcion=o.get("descripcion") or "", amoblado=bool(o.get("amoblado")),
+                unidad=bool(o.get("unidadCerrada")))
+
+
+def _aenv_ficha(h):
+    """Ficha de arrendamientosenvigadosa.com.co: (datos del inmueble, lista de similares en arriendo)."""
+    ld = _ld_json(h, "Product")
+    # pares etiqueta/valor que el servidor ya rinde: "Área construida 85 m²", "Estrato 5", "Piso 12", "Unidad cerrada"…
+    pares = {norm(k).strip(): re.sub(r"<[^>]+>", "", v) for k, v in
+             re.findall(r'<span class="flex-1">([^<]*)</span><span class="font-medium">(.*?)</span>', h)}
+    pares.update({norm(k).strip(): v for k, v in re.findall(r'<dt[^>]*>([^<]*)</dt><dd[^>]*>([^<]*)</dd>', h)})
+    amen = re.findall(r'<li class="flex items-start gap-2">(?:(?!</li>).)*?<span>([^<]+)</span></li>', h, re.S)
+    p = lambda pref: next((v for k, v in pares.items() if k.startswith(pref)), None)
+    adm = p("administracion")
+    nombre = ld.get("name") or ""
+    ubic = nombre.split("·")[-1].strip() if "·" in nombre else ""
+    imgs = ld.get("image") or []
+    datos = dict(tipo=nombre.split(" en ")[0], municipio=ubic.split(",")[0].strip(),
+                 barrio=ubic.split(",", 1)[1].strip() if "," in ubic else "", titulo=nombre,
+                 area=_num(p("area")), habs=to_int(_num(p("habitaciones"))), banos=to_int(_num(p("banos"))),
+                 garajes=to_int(_num(p("parqueadero"))), precio=to_int((ld.get("offers") or {}).get("price")),
+                 admin=to_int(re.sub(r"\D", "", adm)) or None if adm else None, estrato=to_int(_num(p("estrato"))),
+                 piso=to_int(_num(p("piso"))), img=imgs[0] if isinstance(imgs, list) and imgs else imgs or None,
+                 descripcion=html.unescape(ld.get("description") or ""), amenidades=", ".join(html.unescape(a) for a in amen),
+                 unidad="cerrad" in norm(p("unidad")), amoblado=False)
+    similares = []
+    try:
+        partes = re.findall(r'self\.__next_f\.push\(\[1,"((?:[^"\\]|\\.)*)"\]\)', h)
+        s = "".join(json.loads('"' + x + '"') for x in partes)
+        i = s.find('"similares":')
+        if i >= 0:
+            similares, _ = json.JSONDecoder().raw_decode(s[i + len('"similares":'):])
+    except ValueError:
+        pass
+    return datos, [o for o in similares if isinstance(o, dict) and o.get("modo") == "arriendo"]
+
+
+def fuente_arrendamientosenvigado(cfg, crit):
+    """Arrendamientos Envigado S.A.S. El listado se arma en el navegador: se sacan los inmuebles del sitemap y los datos
+    de cada ficha. Las fichas se guardan en data/cache_arrendamientosenvigado.json y no se vuelven a pedir mientras el
+    lastmod del sitemap no cambie (o el aviso ya se haya visto) y tengan menos de refrescar_dias."""
+    base = cfg.get("base", "https://arrendamientosenvigadosa.com.co")
+    sm = http_get(base + "/sitemap.xml")
+    rx = re.compile(r"/inmueble/(apartamento|apartaestudio|casa(?:-campestre)?)-arriendo-(" + "|".join(cfg["municipios"])
+                    + r")-([a-z0-9-]+)-(\d+)$")
+    cands, fuera, lastmod_de = [], 0, {}
+    for loc, lastmod in re.findall(r"<loc>([^<]+)</loc>\s*<lastmod>([^<]*)</lastmod>", sm):
+        m = rx.search(loc)
+        if not m:
+            continue
+        tipo, mun, bslug, code = m.groups()
+        lastmod_de[code] = lastmod
+        if tipo_norm(tipo) not in crit["tipos"] or not _en_zona(mun, bslug.replace("-", " ")):
+            fuera += 1  # barrio de Medellín fuera de zona: ni se pide la ficha
+            continue
+        cands.append((code, loc, lastmod))
+    log(f"  arrendamientosenvigado: {len(cands)} en el sitemap dentro de zona ({fuera} fuera de zona o tipo)")
+    ruta = _cache_ruta("arrendamientosenvigado")
+    cache = cargar(ruta, {})
+    hoy, dias = dt.date.today().isoformat(), cfg.get("refrescar_dias", 7)
+    fichas, sin_ficha, no_disp, n = 0, 0, 0, 0
+    try:
+        for code, loc, lastmod in cands:
+            e = cache.get(code)
+            rid = f"arrendamientosenvigado:{code}"
+            fresco = e and _cache_fresco(e, dias) and (e.get("lastmod") == lastmod or rid in VISTOS_PREVIOS)
+            if not fresco:
+                if fichas >= cfg.get("max_fichas_por_corrida", 350):
+                    sin_ficha += 1
+                    if not e:
+                        continue
+                else:
+                    fichas += 1
+                    try:
+                        datos, similares = _aenv_ficha(http_get(loc))
+                    except urllib.error.HTTPError as err:
+                        if err.code in (404, 410):  # retirado aunque siga en el sitemap
+                            cache.pop(code, None)
+                            continue
+                        raise
+                    for o in similares:  # vienen completos: se guardan para no pedir sus fichas
+                        sc = str(o.get("code") or "")
+                        if sc and sc in lastmod_de:
+                            prev = (cache.get(sc) or {}).get("datos") or {}
+                            nuevos = {k: v for k, v in _aenv_similar(o).items() if v not in (None, "")}
+                            cache[sc] = {"lastmod": lastmod_de[sc], "leido": hoy, "datos": dict(prev, **nuevos)}
+                    prev = (cache.get(code) or {}).get("datos") or {}
+                    cache[code] = {"lastmod": lastmod, "leido": hoy,
+                                   "datos": dict(prev, **{k: v for k, v in datos.items() if v not in (None, "")})}
+                    e = cache[code]
+                    if not datos.get("precio"):
+                        no_disp += 1  # "Inmueble no disponible" (200) aunque siga en el sitemap
+            d = e["datos"]
+            if not d.get("precio") or d["precio"] > crit["precio_max"]:
+                continue
+            extra = (["parqueadero"] if (d.get("garajes") or 0) > 0 else []) + (["unidad cerrada"] if d.get("unidad") else [])
+            texto = " ".join([d.get("titulo") or "", d.get("descripcion") or "", d.get("amenidades") or ""])
+            n += 1
+            yield registro(
+                contacto=cfg.get("contacto", "Arrendamientos Envigado"), whatsapp=cel(cfg.get("whatsapp")),
+                telefono=cfg.get("telefono"), id=rid, fuente="arrendamientosenvigado", url=loc,
+                titulo=d.get("titulo") or "", tipo=tipo_norm(d.get("tipo")), zona=_zona_mde(d.get("municipio"), d.get("barrio")),
+                barrio=(d.get("barrio") or "").title(), comuna=d.get("municipio") or "", canon=d["precio"],
+                admin=d.get("admin"), admin_nota="" if d.get("admin") else "admin no informada", area=d.get("area"),
+                habs=d.get("habs"), banos=d.get("banos"), parqueaderos=d.get("garajes"), estrato=d.get("estrato"),
+                lat=d.get("lat"), lon=d.get("lon"), img=d.get("img"), descripcion=d.get("descripcion") or "",
+                piso=d.get("piso"), features=detectar_features(texto, extra),
+                amoblado=bool(d.get("amoblado")) or es_amoblado(texto))
+    finally:
+        vigentes = set(lastmod_de)
+        guardar(ruta, {k: v for k, v in cache.items() if k in vigentes})  # lo que salió del sitemap se olvida
+    log(f"  arrendamientosenvigado: {n} hasta el tope de precio · {fichas} fichas pedidas"
+        + (f" · {no_disp} no disponibles" if no_disp else "")
+        + (f" · {sin_ficha} pendientes por tope de fichas" if sin_ficha else ""))
+
+
+def _wasi_ficha(f):
+    """Ficha Wasi: estrato, piso, barrio real, coordenadas, WhatsApp y descripción."""
+    pares = {norm(k).strip(): html.unescape(v).strip() for k, v in re.findall(r'<strong>([^<:]+):</strong>\s*([^<]*)</li>', f)}
+    ld = next((d for d in _ld_json(f) if isinstance(d, dict) and d.get("geo")), {})
+    geo = ld.get("geo") or {}
+    lat = re.search(r"var latitude\s*=\s*'(-?[\d.]+)'", f)
+    lon = re.search(r"var longitude\s*=\s*'(-?[\d.]+)'", f)
+    wa = re.search(r"wa\.me/(\d+)", f)
+    adm = next((v for k, v in pares.items() if "administracion" in k), None)
+    if adm is None:
+        m = re.search(r"[Aa]dministraci[oó]n[^$0-9<]{0,40}\$\s*([\d.,]{5,})", f)
+        adm = m.group(1) if m else None
+    desc = ld.get("description") or (re.search(r'<meta name="description" content="([^"]*)"', f) or [None, ""])[1]
+    tels = re.findall(r"\+?\d{10,12}", str(ld.get("telephone") or ""))
+    return dict(estrato=to_int(_num(pares.get("estrato"))), piso=to_int(_num(pares.get("piso"))),
+                barrio=pares.get("zona / barrio") or "", admin=to_int(re.sub(r"\D", "", adm)) or None if adm else None,
+                lat=to_float(geo.get("latitude")) or (to_float(lat.group(1)) if lat else None),
+                lon=to_float(geo.get("longitude")) or (to_float(lon.group(1)) if lon else None),
+                whatsapp=cel(wa.group(1)) if wa else next((cel(t) for t in tels if cel(t)), None),
+                telefono=tels[0] if tels else None, descripcion=html.unescape(desc or ""),
+                amenidades=", ".join(html.unescape(a) for a in re.findall(r'<li class="col-sm-4">([^<]*)</li>', f)))
+
+
+def fuente_wasi(cfg, crit):
+    """Inmobiliarias sobre la plataforma Wasi (mismo HTML en todas). Listado con filtro de precio en el servidor;
+    la ficha (estrato, coordenadas, WhatsApp) solo para lo que está en zona y no está en data/cache_wasi.json."""
+    ruta = _cache_ruta("wasi")
+    cache = cargar(ruta, {})
+    hoy, fichas, max_f = dt.date.today().isoformat(), 0, cfg.get("max_fichas_por_corrida", 150)
+    try:
+        for dominio, nombre in cfg["inmobiliarias"].items():
+            corto = dominio.split(".")[0].replace("inmobiliaria", "") or dominio
+            for tipo in crit["tipos"]:
+                spec = cfg["tipos"].get(tipo)
+                if not spec:
+                    continue
+                tslug, tid = spec
+                pagina, ultima, n, fuera = 1, 1, 0, 0
+                while pagina <= min(ultima, cfg.get("max_paginas", 20)):
+                    h = http_get(f"https://{dominio}/s/{tslug}/alquiler?id_property_type={tid}&business_type%5B0%5D=for_rent"
+                                 f"&min_price=0&max_price={crit['precio_max']}&order_by=min_price&order=asc&page={pagina}")
+                    ultima = max([ultima] + [int(x) for x in re.findall(r"[?&;]page=(\d+)", h)])
+                    cards = h.split('<div class="item ')[1:]
+                    if not cards:
+                        break
+                    for c in cards:
+                        m = re.search(r'href="(https?://[^"/]+/([a-z]+)-alquiler-([a-z0-9-]+)/(\d+))"', c)
+                        if not m:
+                            continue
+                        url, ptipo, slug, pid = m.groups()
+                        mun = next((x for x in cfg["municipios"] if slug.endswith("-" + x)), None)
+                        precio = re.search(r"\$\s*([\d.,]+)\s*<small>", c)
+                        canon = to_int(re.sub(r"\D", "", precio.group(1))) if precio else None
+                        if not mun or (canon or 0) > crit["precio_max"]:
+                            fuera += 1  # Sabaneta, Itagüí, Bello… o caro: ni se mira
+                            continue
+                        barrio = slug[:-len(mun) - 1].replace("-", " ")
+                        nums = {norm(k).strip(): to_int(v) for v, k in re.findall(r"<strong>(\d+)</strong>\s*([^<]+)", c)}
+                        g = lambda *pref: next((v for k, v in nums.items() if k.startswith(pref)), None)
+                        rid = f"wasi:{corto}:{pid}"
+                        d = (cache.get(rid) or {}).get("datos")
+                        if (d is None and fichas < max_f and tipo_norm(ptipo) in crit["tipos"]
+                                and _en_zona(mun, barrio) and rid not in VISTOS_PREVIOS):
+                            fichas += 1
+                            try:
+                                d = _wasi_ficha(http_get(url))
+                                cache[rid] = {"leido": hoy, "datos": d}
+                            except urllib.error.HTTPError as e:
+                                log(f"  ficha {rid}: HTTP {e.code}")
+                        d = d or {}
+                        if d.get("barrio"):
+                            barrio = d["barrio"]
+                        garajes = g("garaje", "parqueadero")
+                        titulo = html.unescape(re.sub(r"<[^>]+>", "", (re.search(r'class="t8-title link">(.*?)</a>', c, re.S)
+                                                                        or [None, ""])[1])).strip()
+                        img = re.search(r'src="(https://image\.wasi\.co/[^"]+)"', c)
+                        texto = " ".join([titulo, d.get("descripcion") or "", d.get("amenidades") or ""])
+                        n += 1
+                        yield registro(
+                            contacto=nombre, whatsapp=d.get("whatsapp"), telefono=d.get("telefono"),
+                            id=rid, fuente="wasi", url=url, titulo=titulo, tipo=tipo_norm(ptipo),
+                            zona=_zona_mde(mun, barrio), barrio=barrio.title(),
+                            comuna="Envigado" if mun == "envigado" else "Medellín", canon=canon,
+                            admin=d.get("admin"), admin_nota="" if d.get("admin") else "admin no informada",
+                            area=to_float(g("area")), habs=g("alcoba", "habitacion"), banos=g("bano"),
+                            parqueaderos=garajes, estrato=d.get("estrato"), piso=d.get("piso"),
+                            lat=d.get("lat"), lon=d.get("lon"), img=img.group(1) if img else None,
+                            descripcion=d.get("descripcion") or "",
+                            features=detectar_features(texto, ["parqueadero"] if (garajes or 0) > 0 else []),
+                            amoblado=es_amoblado(texto))
+                    pagina += 1
+                log(f"  wasi {nombre}/{tipo}: {n} leídos" + (f" ({fuera} de otros municipios o caros)" if fuera else ""))
+    finally:
+        guardar(ruta, cache)
+    if fichas:
+        log(f"  wasi: {fichas} fichas pedidas")
+
+
+_PALABRAS_NUM = {"un": 1, "una": 1, "uno": 1, "dos": 2, "tres": 3, "cuatro": 4, "cinco": 5, "seis": 6}
+
+
+def _num_palabra(s):
+    """'2 Alcobas' → 2, 'Una Alcoba' → 1, 'Dos Baños' → 2 (Ábaco escribe algunos números en letras)."""
+    t = norm(html.unescape(s or "")).strip()
+    m = re.match(r"(\d+)", t)
+    if m:
+        return int(m.group(1))
+    return _PALABRAS_NUM.get(t.split(" ")[0]) if t else None
+
+
+def fuente_abaco(cfg, crit):
+    """Ábaco Arrendamientos (plataforma SIMI). Listado HTML paginado; la ficha (garajes, comodidades, asesor con
+    WhatsApp) se pide una vez por inmueble y queda en data/cache_abaco.json."""
+    base = "https://www.abacoarrendamientos.com"
+    ruta = _cache_ruta("abaco")
+    cache = cargar(ruta, {})
+    hoy, fichas, max_f = dt.date.today().isoformat(), 0, cfg.get("max_fichas_por_corrida", 120)
+    try:
+        for nombre_c, path in cfg["consultas"].items():
+            url, paginas, n, vistos = base + path.format(precio_max=crit["precio_max"]), 0, 0, set()
+            while url and paginas < cfg.get("max_paginas", 20):
+                h = http_get(url)
+                paginas += 1
+                for c in re.split(r"<div class='listing-item", h)[1:]:
+                    code = re.search(r"href='/inmueble/(\d+)/Arriendo", c)
+                    if not code or code.group(1) in vistos:
+                        continue
+                    code = code.group(1)
+                    vistos.add(code)
+                    g = lambda rx: (re.search(rx, c, re.S) or [None, None])[1]
+                    canon = to_int(re.sub(r"\D", "", g(r"<span id='precio\d+'>\$?([\d,.]+)") or ""))
+                    titulo = html.unescape(g(r"<span id='titulo\d+'>([^<]+)</span>") or "")
+                    ubic = html.unescape(g(r"fa-map-marker'></i>([^<]+)<") or "").strip()
+                    mun, _, barrio = (x.strip() for x in ubic.partition(","))
+                    tipo = tipo_norm(titulo.split(" - ")[0])
+                    if not canon or canon > crit["precio_max"] or tipo not in crit["tipos"] or norm(mun) not in cfg["municipios"]:
+                        continue  # la consulta de Medellín no filtra precio ni clase en la URL
+                    rid = f"abaco:{code}"
+                    d = (cache.get(rid) or {}).get("datos")
+                    if d is None and fichas < max_f and _en_zona(mun, barrio) and rid not in VISTOS_PREVIOS:
+                        fichas += 1
+                        f = http_get(f"{base}/inmueble/{code}/Arriendo/")
+                        com = re.search(r'<ul class="property-features[^"]*">(.*?)</ul>', f, re.S)
+                        desc = re.search(r'id="lbldescripcionpropiedad">.*?</h3>(.*?)<!-- Property Description / End -->', f, re.S)
+                        ase = re.search(r"<h4>([^<]+)</h4>\s*<br\s*/?>\s*<span><i class=\"fa fa fa-whatsapp\"></i>\s*(\d+)", f)
+                        wa = re.search(r"api\.whatsapp\.com/send\?phone=(\d+)", f)
+                        est = re.search(r"[Ee]strato\D{0,30}?([1-6])\b", f)
+                        sin_tags = lambda s: re.sub(r"\s+", " ", html.unescape(re.sub(r"<!--.*?-->|<[^>]+>", " ", s or "", flags=re.S))).strip()
+                        d = dict(garajes=to_int((re.search(r"Garajes\s*<span>\s*(\d+)", f) or [None, None])[1]),
+                                 estrato=int(est.group(1)) if est else None,
+                                 comodidades=", ".join(sin_tags(x) for x in re.findall(r"<li>(.*?)</li>", com.group(1), re.S)) if com else "",
+                                 descripcion=sin_tags(desc.group(1)) if desc else "",
+                                 asesor=html.unescape(ase.group(1)).strip().title() if ase else "",
+                                 whatsapp=cel(wa.group(1)) if wa else (cel(ase.group(2)) if ase else None))
+                        cache[rid] = {"leido": hoy, "datos": d}
+                    d = d or {}
+                    lis = re.findall(r"<li>(.*?)</li>", g(r"<ul class='listing-details'>(.*?)</ul>") or "", re.S)
+                    det = [re.sub(r"<[^>]+>", " ", x).strip() for x in lis]
+                    area = next((_num(x) for x in det if "m 2" in x or "m2" in x.replace(" ", "")), None)
+                    habs = next((_num_palabra(x) for x in det if "alcoba" in norm(x)), None)
+                    banos = next((_num_palabra(x) for x in det if "bano" in norm(html.unescape(x))), None)
+                    texto = " ".join([titulo, d.get("comodidades") or "", d.get("descripcion") or ""])
+                    img = g(r"src='(//www\.abacoarrendamientos\.com/fotos/[^']+)'")
+                    n += 1
+                    yield registro(
+                        contacto="Ábaco Arrendamientos" + (f" · {d['asesor']}" if d.get("asesor") else ""),
+                        whatsapp=d.get("whatsapp") or cel(cfg.get("whatsapp")), telefono=cfg.get("telefono"),
+                        id=rid, fuente="abaco", url=f"{base}/inmueble/{code}/Arriendo/",
+                        titulo=f"{titulo.split(' - ')[0]} en arriendo, {barrio.title()}", tipo=tipo,
+                        zona=_zona_mde(mun, barrio), barrio=barrio.title(), comuna=mun, canon=canon,
+                        admin=None, admin_nota="admin no informada", area=area, habs=habs, banos=banos,
+                        parqueaderos=d.get("garajes"), estrato=d.get("estrato"),
+                        img=("https:" + img) if img else None, descripcion=d.get("descripcion") or "",
+                        features=detectar_features(texto, ["parqueadero"] if (d.get("garajes") or 0) > 0 else []),
+                        amoblado=es_amoblado(texto))
+                sig = re.search(r'<a href="([^"]+)" class="next"', h)
+                url = urllib.parse.urljoin(base, sig.group(1)) if sig else None
+            log(f"  abaco {nombre_c}: {n} leídos en {paginas} páginas")
+    finally:
+        guardar(ruta, cache)
+    if fichas:
+        log(f"  abaco: {fichas} fichas pedidas")
+
+
+def fuente_puntopropiedad(cfg, crit):
+    """Puntopropiedad (agregador). A PRUEBA: solo listado (sin ficha). En Medellín se queda con lo que cae en la caja de zona."""
+    total, fuera = 0, 0
+    vistos = set()
+    for zona, loc in cfg["consultas"].items():
+        pagina, ultima, n = 1, 1, 0
+        while pagina <= min(ultima, cfg.get("max_paginas", 40)):
+            url = (f"https://www.puntopropiedad.com/arriendo/{cfg['tipos']}/{loc}/f_0-{crit['precio_max']}-precio,"
+                   f"{cfg.get('area_min', crit['area_min'])}-m2" + (f"/p_{pagina}" if pagina > 1 else ""))
+            h = http_get(url)
+            cards = h.split('<li class="serp-snippet')[1:]
+            if not cards:
+                if "captcha" in h.lower():
+                    log(f"  puntopropiedad {zona}: captcha (¿bloqueo?)")
+                break
+            tp = re.search(r'data-tp="(\d+)"', h)
+            ultima = int(tp.group(1)) if tp else 1
+            if pagina == 1:
+                tit = re.search(r"<h1[^>]*>\s*([\d.]+)", h)
+                log(f"  puntopropiedad {zona}: {tit.group(1) if tit else '?'} avisos en {ultima} páginas")
+            for c in cards:
+                g = lambda rx: (re.search(rx, c, re.S) or [None, None])[1]
+                link = g(r'href="(/inmueble/[^"]+)"')
+                if not link or link in vistos:
+                    continue
+                vistos.add(link)
+                lat, lon = to_float(g(r'itemprop="latitude" content="([^"]+)"')), to_float(g(r'itemprop="longitude" content="([^"]+)"'))
+                lugar = html.unescape(g(r'itemprop="addressLocality" content="([^"]*)"') or "")
+                partes = [x.strip() for x in lugar.split(",") if x.strip()]
+                barrio = next((x for x in partes if not norm(x).startswith("comuna")), "")
+                mun = partes[-1] if partes else ""
+                if not _en_zona(mun, barrio, lat, lon):
+                    fuera += 1
+                    continue
+                titulo = html.unescape(re.sub(r"<[^>]+>", "", g(r'<h2 itemprop="name"[^>]*>(.*?)</h2>') or "")).strip()
+                desc = html.unescape(g(r'<p itemprop="description"[^>]*>(.*?)</p>') or "").strip()
+                anunciante = html.unescape(g(r'data-partner="([^"]*)"') or "")
+                img = g(r'data-lazy="([^"]+)"')
+                n += 1
+                yield registro(
+                    contacto=anunciante, id=f"puntopropiedad:{link.rsplit('/', 1)[-1]}", fuente="puntopropiedad",
+                    url="https://www.puntopropiedad.com" + link, titulo=titulo, tipo=tipo_norm(titulo.split(" en ")[0]),
+                    zona="Envigado" if "envigado" in norm(lugar) else _zona_por_texto(lugar, ZONA_POR_BARRIO_MDE),
+                    barrio=barrio.title(), comuna=mun, canon=to_int(re.sub(r"\D", "", g(r'<div class="price">\s*([\d.,]+)') or "")),
+                    admin=None, admin_nota="admin no informada", area=_num(g(r'class="areaBuilt">([^<]*)<')),
+                    habs=to_int(g(r'class="rooms">(\d+)')), banos=to_int(g(r'class="bathrooms">(\d+)')),
+                    lat=lat, lon=lon, img=img, descripcion=desc, features=detectar_features(titulo + " " + desc),
+                    amoblado=es_amoblado(titulo + " " + desc))
+            pagina += 1
+        total += n
+    log(f"  puntopropiedad: {total} registros devueltos ({fuera} fuera de la caja de zona)")
+
+
+VISTOS_PREVIOS = set()
+
+FUENTES = {
+    "fincaraiz": fuente_fincaraiz,
+    "metrocuadrado": fuente_metrocuadrado,
+    "ciencuadras": fuente_ciencuadras,
+    "albertoalvarez": fuente_albertoalvarez,
+    "espaciourbano": fuente_espaciourbano,
+    "santafe": fuente_santafe,
+    "prointegral": fuente_prointegral,
+    "houm": fuente_houm,
+    "arrendamientosenvigado": fuente_arrendamientosenvigado,
+    "wasi": fuente_wasi,
+    "abaco": fuente_abaco,
+    "puntopropiedad": fuente_puntopropiedad,
+}
+
+# ---------------------------------------------------------------- filtro, puntaje, dedupe
+
+
+def evaluar(r, cfg):
+    """Devuelve None si pasa, o el motivo de descarte."""
+    c, z = cfg["criterios"], cfg["zona"]
+    if not r["canon"]:
+        return "sin precio"
+    if r["tipo"] not in c["tipos"]:
+        return f"tipo {r['tipo']}"
+    precio = r["total"] if c["precio_max_incluye_admin"] else r["canon"]
+    if precio > c["precio_max"]:
+        return "precio"
+    if r["canon"] < 300000:
+        return "precio raro"
+    if c.get("area_min_duro") and r["area"] is not None and r["area"] < c["area_min_duro"]:
+        return "área"
+    if c["excluir_amoblados"] and r["amoblado"]:
+        return "amoblado"
+    # inmobiliarias cuyo inventario real está en su propia web (fuente aparte): en el portal quedan avisos viejos
+    if any(n in norm(r["contacto"]) for n in c.get("anunciantes_solo_web_propia", {}).get(r["fuente"], [])):
+        return "anunciante con web propia"
+    # deseables: por defecto solo puntúan; con descartar_si_dice_no se descarta lo que lo niega explícitamente
+    if c.get("descartar_si_dice_no"):
+        for f in c.get("deseables", []):
+            if NEG_LABEL.get(f) in r["features"] and f not in r["features"]:
+                return NEG_LABEL[f]
+    if r["lat"] and r["lon"]:
+        if not (z["lat_min"] <= r["lat"] <= z["lat_max"] and z["lon_min"] <= r["lon"] <= z["lon_max"]):
+            return "fuera de zona"
+    elif r["zona"] not in z.get("zonas_ok", []):
+        b = norm(r["barrio"] + " " + r["comuna"])
+        if not any(k in b for k in z.get("barrios_ok", [])):
+            return "fuera de zona"
+    return None
+
+
+def enriquecer(avisos, previos, cfg):
+    """WhatsApp que no viene en el listado y zonas vigiladas. Lo ya sabido de corridas anteriores no se vuelve a pedir."""
+    directorio = {norm(k): cel(v) for k, v in cfg.get("contacto", {}).get("directorio", {}).items()}
+    vigilar = [norm(k) for k in cfg["preferencias"].get("vigilar", [])]
+    fichas, max_fichas = 0, cfg.get("contacto", {}).get("max_fichas_por_corrida", 300)
+    for r in avisos:
+        prev = previos.get(r["id"]) or {}
+        if not r["whatsapp"] and prev.get("whatsapp"):
+            r["whatsapp"], r["wa_origen"] = prev["whatsapp"], prev.get("wa_origen", "aviso")
+        if not r["whatsapp"] and r["fuente"] == "espaciourbano" and not prev.get("ficha_leida") and fichas < max_fichas:
+            fichas += 1
+            r["ficha_leida"] = True
+            try:
+                f = http_get(r["url"], encoding="latin-1")
+                m = re.search(r"api\.whatsapp\.com/send\?phone=(\d+)", f) or re.search(r"(?<!\d)(3\d{9})(?!\d)", f)
+                r["whatsapp"] = cel(m.group(1)) if m else None
+                e = re.search(r"[Ee]strato[^0-9<]{0,10}(?:<[^>]+>\s*)*([1-6])\b", f)
+                r["estrato"] = r["estrato"] or (int(e.group(1)) if e else None)
+            except Exception as e:
+                log(f"  ficha {r['id']}: {type(e).__name__}")
+        elif prev.get("ficha_leida"):
+            r["ficha_leida"] = True
+            r["estrato"] = r["estrato"] or prev.get("estrato")
+        # metrocuadrado: la admin casi nunca viene en el listado pero sí en la ficha
+        if r["fuente"] == "metrocuadrado" and r["admin"] is None:
+            if prev.get("admin_leida"):
+                r["admin"], r["admin_leida"] = prev.get("admin"), True
+            elif fichas < max_fichas:
+                fichas += 1
+                r["admin_leida"] = True
+                try:
+                    m = re.search(r"[Aa]dministraci[oó]n[^$0-9]{0,40}\$?\s*([\d.,]{5,})", http_get(r["url"]))
+                    r["admin"] = to_int(re.sub(r"\D", "", m.group(1))) if m else None
+                except Exception as e:
+                    log(f"  ficha {r['id']}: {type(e).__name__}")
+            if r["admin"]:
+                r["total"], r["admin_nota"] = r["canon"] + r["admin"], ""
+        if not r["whatsapp"] and r["contacto"]:
+            k = next((k for k in directorio if k and k in norm(r["contacto"])), None)
+            if k and directorio[k]:
+                r["whatsapp"], r["wa_origen"] = directorio[k], "inmobiliaria"
+        if r["whatsapp"] and not r.get("wa_origen"):
+            r["wa_origen"] = "aviso"
+        r["resumen"] = re.sub(r"\s+", " ", r.get("descripcion") or "").strip()[:400] or prev.get("resumen", "")
+        texto = norm(" ".join([r["titulo"], r["barrio"], r["comuna"], r["direccion"], r["resumen"], r.get("descripcion") or ""]))
+        if r["amoblado"] and "amoblado (negociable)" not in r["features"]:
+            r["features"].append("amoblado (negociable)")
+        r["vigilada"] = next((k for k in vigilar if k in texto), None)
+        if r["vigilada"] and "zona vigilada" not in r["features"]:
+            r["features"].append("zona vigilada")
+    if fichas:
+        log(f"  fichas leídas para WhatsApp: {fichas}")
+
+
+def distancia_km(lat1, lon1, lat2, lon2):
+    p = math.pi / 180
+    a = (math.sin((lat2 - lat1) * p / 2) ** 2
+         + math.cos(lat1 * p) * math.cos(lat2 * p) * math.sin((lon2 - lon1) * p / 2) ** 2)
+    return 12742 * math.asin(math.sqrt(a))
+
+
+def asignar_distancias(avisos, cfg):
+    """Distancia a la referencia. Sin coordenadas: centro de los avisos del mismo barrio (o zona) que sí las traen."""
+    ref = cfg["preferencias"]["referencia"]
+    por_barrio, por_zona = {}, {}
+    for r in avisos:
+        if r["lat"] and r["lon"]:
+            por_barrio.setdefault(norm(r["barrio"]), []).append((r["lat"], r["lon"]))
+            por_zona.setdefault(r["zona"], []).append((r["lat"], r["lon"]))
+    med = lambda xs: (sorted(x[0] for x in xs)[len(xs) // 2], sorted(x[1] for x in xs)[len(xs) // 2])
+    for r in avisos:
+        if r["lat"] and r["lon"]:
+            punto, aprox = (r["lat"], r["lon"]), False
+        elif len(por_barrio.get(norm(r["barrio"]), [])) >= 3:
+            punto, aprox = med(por_barrio[norm(r["barrio"])]), True
+        else:
+            r["dist_km"] = None
+            continue
+        r["dist_km"] = round(distancia_km(punto[0], punto[1], ref["lat"], ref["lon"]), 2)
+        r["dist_aprox"] = aprox
+        r["punto"] = [round(punto[0], 5), round(punto[1], 5)]
+
+
+def tiempos_ruta(avisos, previos, cfg):
+    """Minutos reales a la referencia por calles (OSRM de openstreetmap.de). Se calcula una vez por punto y se guarda."""
+    ref, rt = cfg["preferencias"]["referencia"], cfg["preferencias"].get("rutas", {})
+    if not rt.get("activo", True):
+        return
+    pend = []
+    for r in avisos:
+        prev = previos.get(r["id"]) or {}
+        if not r.get("punto"):
+            continue
+        if prev.get("punto") == r["punto"] and prev.get("min_carro") is not None:
+            r["min_carro"], r["min_pie"] = prev["min_carro"], prev.get("min_pie")
+        else:
+            pend.append(r)
+    for modo, campo in (("car", "min_carro"), ("foot", "min_pie")):
+        for i in range(0, len(pend), 80):
+            lote = pend[i:i + 80]
+            coords = ";".join([f"{ref['lon']},{ref['lat']}"] + [f"{r['punto'][1]},{r['punto'][0]}" for r in lote])
+            try:
+                d = json.loads(http_get(f"https://routing.openstreetmap.de/routed-{modo}/table/v1/driving/{coords}"
+                                        "?sources=0&annotations=duration", {"Accept": "application/json"}))
+                durs = d["durations"][0][1:]
+            except Exception as e:
+                log(f"  rutas {modo}: {type(e).__name__}: {str(e)[:80]}")
+                break
+            factor = rt.get("factor_trafico", 1.0) if modo == "car" else 1.0
+            for r, s in zip(lote, durs):
+                r[campo] = round(s / 60 * factor) if s is not None else None
+    if pend:
+        log(f"  rutas calculadas: {len(pend)} puntos nuevos")
+
+
+def filtros_finales(avisos, cfg):
+    """No negociables que dependen de datos completados después (ruta, texto, parqueadero). Devuelve (pasan, descartes)."""
+    c, descartes, pasan = cfg["criterios"], {}, []
+    for r in avisos:
+        texto = norm(" ".join([r["titulo"], r["barrio"], r["comuna"], r.get("direccion") or "", r["url"]]))
+        texto_largo = texto + " " + norm(r.get("resumen") or r.get("descripcion") or "")
+        f = set(r["features"])
+        motivo = None
+        if any(m in texto for m in c.get("excluir_municipios", [])):
+            motivo = "municipio excluido"
+        elif c.get("solo_doble_ambiente") and (r["tipo"] == "apartaestudio" or r["habs"] == 0
+                                               or re.search(r"\bloft\b|apartaestudio|aparta estudio|monoambiente", texto_largo)):
+            motivo = "no es doble ambiente"
+        elif c.get("requiere_parqueadero") and not ("parqueadero" in f or (r["parqueaderos"] or 0) > 0):
+            motivo = "sin parqueadero confirmado"
+        elif c.get("max_min_carro") and (r.get("min_carro") is None or r["min_carro"] > c["max_min_carro"]):
+            motivo = "más de 15 min en carro" if r.get("min_carro") is not None else "sin ruta calculable"
+        if motivo:
+            descartes[motivo] = descartes.get(motivo, 0) + 1
+        else:
+            pasan.append(r)
+    return pasan, descartes
+
+
+def asignar_estrellas(avisos):
+    """1 a 5 estrellas según el puesto por puntaje: top 5 % = 5, siguiente 10 % = 4, 20 % = 3, 30 % = 2, resto = 1."""
+    orden = sorted(avisos, key=lambda r: -r["puntaje"])
+    n = len(orden) or 1
+    for i, r in enumerate(orden):
+        p = i / n
+        r["estrellas"] = 5 if p < .05 else 4 if p < .15 else 3 if p < .35 else 2 if p < .65 else 1
+
+
+def puntaje(r, cfg):
+    """Suma de preferencias; los pesos están en config.json → preferencias.pesos."""
+    pr, w = cfg["preferencias"], cfg["preferencias"]["pesos"]
+    f = set(r["features"])
+    s = 0.0
+    area = r["area"]
+    if area is None:
+        s += w["area_sin_dato"]
+    elif area >= pr["area_ideal"]:
+        s += w["area_ideal"]
+    elif area < pr["area_min"]:
+        s += w["area_chica"]
+    if r["total"]:
+        s += w["precio_ideal"] if r["total"] <= pr["precio_ideal"] else -w["precio_por_100k_extra"] * (r["total"] - pr["precio_ideal"]) / 100000
+    d, ref, rt = r.get("dist_km"), pr["referencia"], pr.get("rutas", {})
+    if r.get("min_carro") is not None:  # tiempos reales por calles
+        if r.get("min_pie") is not None and r["min_pie"] <= rt.get("pie_max_min", 20):
+            s += w["a_pie"]
+        else:
+            s += w["en_carro"] if r["min_carro"] <= rt.get("carro_max_min", 15) else w["lejos"]
+    elif d is not None:
+        s += w["a_pie"] if d <= ref["a_pie_km"] else w["en_carro"] if d <= ref["carro_km"] else w["lejos"]
+    if r["zona"] in pr.get("zonas_preferidas", []):
+        s += w["zona_preferida"]
+    if "piso alto" not in f and (r.get("piso") or 0) >= pr.get("piso_alto_desde", 99):
+        s += w.get("piso_alto", 0)  # piso numérico del portal (fincaraiz); el texto ya suma por features
+    for feat, peso in w["features"].items():
+        if feat in f:
+            s += peso
+    for feat in pr.get("deseables_sin_dato_resta", []):
+        if feat not in f:
+            s += w["deseable_sin_dato"]
+    if r["admin"] is not None:
+        s += w["admin_informada"]
+    if r["total"] and area:
+        s += max(0.0, min(1.5, (60000 - r["total"] / area) / 20000))  # bonus por buen precio/m²
+    return round(s, 1)
+
+
+def clave_dup(r):
+    """Claves para unir el mismo inmueble publicado varias veces: por coordenadas y, sin ellas, por barrio + m² + canon + habs."""
+    if not r["area"]:
+        return []
+    ks = []
+    if r["lat"] and r["lon"]:
+        ks.append(("geo", round(r["canon"] or 0, -4), int(r["area"]), round(r["lat"], 3), round(r["lon"], 3)))
+    b = norm(r["barrio"])
+    if b and b not in ("el poblado", "envigado", "medellin", "otros"):  # barrio genérico no alcanza para unir
+        ks.append(("barrio", b, int(r["area"]), round(r["canon"] or 0, -4), r["habs"]))
+    return ks
+
+
+# ---------------------------------------------------------------- estado
+
+
+def cargar(path, default):
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return default
+
+
+def guardar(path, obj):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(obj, f, ensure_ascii=False, indent=1)
+    os.replace(tmp, path)
+
+
+# ---------------------------------------------------------------- reporte
+
+def pesos(n):
+    return "—" if n is None else "$" + f"{int(n):,}".replace(",", ".")
+
+
+def escribir_reporte(vigentes, nuevos_ids, bajas_ids, meta, ruta):
+    datos = []
+    for r in vigentes:
+        d = {k: r.get(k) for k in ("id", "fuente", "url", "titulo", "tipo", "zona", "barrio", "comuna", "canon", "admin",
+                                   "total", "area", "habs", "banos", "parqueaderos", "estrato", "img", "publicado", "admin_nota",
+                                   "features", "puntaje", "primer_visto", "tambien_en", "precio_hist", "favorito", "nota",
+                                   "contacto", "whatsapp", "telefono", "wa_en_aviso", "direccion", "piso", "dist_km",
+                                   "dist_aprox", "wa_origen", "vigilada", "resumen", "punto", "min_carro", "min_pie",
+                                   "lat", "lon", "estrellas")}
+        d["nuevo"] = r["id"] in nuevos_ids
+        d["bajo"] = r["id"] in bajas_ids
+        datos.append(d)
+    payload = json.dumps(datos, ensure_ascii=False).replace("</", "<\\/")
+    meta_json = json.dumps(meta, ensure_ascii=False).replace("</", "<\\/")
+    with open(os.path.join(BASE, "plantilla_reporte.html"), encoding="utf-8") as f:
+        tpl = f.read()
+    out = tpl.replace("/*__DATOS__*/[]", payload).replace("/*__META__*/{}", meta_json)
+    with open(ruta, "w", encoding="utf-8") as f:
+        f.write(out)
+
+
+def escribir_csv(vigentes, ruta):
+    cols = ["id", "fuente", "zona", "barrio", "tipo", "canon", "admin", "total", "area", "habs", "banos",
+            "parqueaderos", "estrato", "dist_km", "puntaje", "features", "contacto", "whatsapp", "telefono",
+            "primer_visto", "publicado", "url"]
+    with open(ruta, "w", newline="", encoding="utf-8-sig") as f:
+        w = csv.writer(f)
+        w.writerow(cols)
+        for r in vigentes:
+            w.writerow([", ".join(r[c]) if c == "features" else r.get(c) for c in cols])
+
+
+# ---------------------------------------------------------------- main
+
+def regenerar(abrir=False):
+    """Aplica la config actual (filtros finales, puntaje, estrellas) a la última corrida y reescribe el reporte."""
+    cfg = cargar(os.path.join(BASE, "config.json"), None)
+    u = cargar(os.path.join(DATA, "ultimo.json"), None)
+    previos = cargar(os.path.join(DATA, "vistos.json"), {"avisos": {}})["avisos"]
+    vs = [registro(**r) for r in u["vigentes"]]
+    desc0 = {}
+    for r in list(vs):
+        m = evaluar(r, cfg)
+        if m:
+            desc0[m] = desc0.get(m, 0) + 1
+            vs.remove(r)
+    asignar_distancias(vs, cfg)
+    tiempos_ruta(vs, previos, cfg)
+    vs, desc = filtros_finales(vs, cfg)
+    desc.update(desc0)
+    for r in vs:
+        r["puntaje"] = puntaje(r, cfg)
+    asignar_estrellas(vs)
+    nuevos = set(u["nuevos"])
+    vs.sort(key=lambda r: (-(r["id"] in nuevos), -r["puntaje"], r["total"] or 0))
+    meta = dict(u["meta"], vigentes=len(vs), criterios=cfg["criterios"], preferencias=cfg["preferencias"],
+                contacto=cfg.get("contacto", {}), mapa=cfg.get("mapa", {}), descartes=dict(u["meta"].get("descartes", {}), **desc))
+    ruta = os.path.join(REPORTES, "ultimo.html")
+    escribir_reporte(vs, nuevos, set(u["bajas"]), meta, ruta)
+    escribir_csv(vs, os.path.join(REPORTES, "ultimo.csv"))
+    log(f"Regenerado: {len(vs)} vigentes · descartes nuevos {desc}")
+    if abrir:
+        webbrowser.open("file:///" + ruta.replace("\\", "/"))
+    return 0
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--abrir", action="store_true", help="abrir el reporte al terminar")
+    ap.add_argument("--solo", help="correr solo esta fuente")
+    ap.add_argument("--sin-guardar", action="store_true", help="no actualizar data/vistos.json")
+    ap.add_argument("--regenerar", action="store_true",
+                    help="rearmar el reporte desde data/ultimo.json con la config actual, sin bajar nada")
+    args = ap.parse_args()
+    if args.regenerar:
+        return regenerar(args.abrir)
+
+    os.makedirs(DATA, exist_ok=True)
+    cfg = cargar(os.path.join(BASE, "config.json"), None)
+    marcas = cargar(os.path.join(DATA, "marcas.json"), {"descartados": [], "favoritos": [], "notas": {}})
+    estado = cargar(os.path.join(DATA, "vistos.json"), {"meta": {}, "avisos": {}})
+    avisos = estado["avisos"]
+    global VISTOS_PREVIOS
+    VISTOS_PREVIOS = set(estado.get("ids_vistos") or []) | set(avisos)
+    primera = not avisos
+    ahora = dt.datetime.now().strftime("%Y-%m-%d %H:%M")
+
+    crudos, errores, conteo_fuente = [], {}, {}
+    for nombre, fn in FUENTES.items():
+        fcfg = cfg["fuentes"].get(nombre, {})
+        if not fcfg.get("activa") or (args.solo and args.solo != nombre):
+            continue
+        log(f"[{nombre}]")
+        n0 = len(crudos)
+        try:
+            for r in fn(fcfg, cfg["criterios"]):
+                crudos.append(r)
+        except Exception as e:  # una fuente caída no frena las demás
+            errores[nombre] = f"{type(e).__name__}: {e}"
+            log(f"  ERROR {nombre}: {errores[nombre]}")
+        conteo_fuente[nombre] = len(crudos) - n0
+
+    # filtrar y deduplicar
+    descartes, pasan, por_id = {}, [], {}
+    for r in crudos:
+        if r["id"] in por_id:
+            continue
+        por_id[r["id"]] = r
+        motivo = evaluar(r, cfg)
+        if motivo:
+            descartes[motivo] = descartes.get(motivo, 0) + 1
+            continue
+        if r["id"] in marcas.get("descartados", []):
+            descartes["descartado a mano"] = descartes.get("descartado a mano", 0) + 1
+            continue
+        pasan.append(r)
+    unicos, por_clave = [], {}
+    for r in pasan:
+        ks = clave_dup(r)
+        otro = next((por_clave[k] for k in ks if k in por_clave), None)
+        if otro:
+            otro.setdefault("tambien_en", []).append({"fuente": r["fuente"], "url": r["url"]})
+            for f in r["features"]:
+                if f not in otro["features"]:
+                    otro["features"].append(f)
+            for campo in ("whatsapp", "telefono", "estrato", "lat", "lon"):  # completar lo que le falte
+                if otro.get(campo) is None and r.get(campo) is not None:
+                    otro[campo] = r[campo]
+            continue
+        for k in ks:
+            por_clave[k] = r
+        r.setdefault("tambien_en", [])
+        unicos.append(r)
+
+    # estado: nuevos y bajas de precio
+    enriquecer(unicos, avisos, cfg)
+    tope = cfg["criterios"]["precio_max"]
+    caros = [r for r in unicos if cfg["criterios"]["precio_max_incluye_admin"] and (r["total"] or 0) > tope]
+    if caros:  # la admin leída de la ficha los dejó por encima del tope
+        descartes["precio (admin de la ficha)"] = len(caros)
+        unicos = [r for r in unicos if r not in caros]
+    asignar_distancias(unicos, cfg)
+    tiempos_ruta(unicos, avisos, cfg)
+    unicos, desc_finales = filtros_finales(unicos, cfg)
+    descartes.update(desc_finales)
+    nuevos, bajas = set(), set()
+    for r in unicos:
+        prev = avisos.get(r["id"])
+        r["puntaje"] = puntaje(r, cfg)
+        r["favorito"] = r["id"] in marcas.get("favoritos", [])
+        r["nota"] = marcas.get("notas", {}).get(r["id"])
+        if prev is None:
+            nuevos.add(r["id"])
+            r["primer_visto"] = ahora
+            r["precio_hist"] = [[ahora[:10], r["total"]]]
+        else:
+            r["primer_visto"] = prev.get("primer_visto", ahora)
+            hist = prev.get("precio_hist") or []
+            if hist and r["total"] is not None and hist[-1][1] is not None and r["total"] != hist[-1][1]:
+                hist = hist + [[ahora[:10], r["total"]]]
+                if r["total"] < hist[-2][1]:
+                    bajas.add(r["id"])
+            r["precio_hist"] = hist or [[ahora[:10], r["total"]]]
+        r["ultimo_visto"] = ahora
+    asignar_estrellas(unicos)
+    unicos.sort(key=lambda r: (-(r["id"] in nuevos), -r["puntaje"], r["total"] or 0))
+
+    meta = {
+        "fecha": ahora, "primera_corrida": primera, "ultima_corrida_anterior": estado["meta"].get("ultima_corrida"),
+        "leidos": len(por_id), "vigentes": len(unicos), "nuevos": len(nuevos), "bajas": len(bajas),
+        "por_fuente": conteo_fuente, "descartes": descartes, "errores": errores, "criterios": cfg["criterios"],
+        "preferencias": cfg["preferencias"], "contacto": cfg.get("contacto", {}), "mapa": cfg.get("mapa", {}),
+    }
+
+    if not args.sin_guardar:
+        for r in unicos:
+            guardado = {k: v for k, v in r.items() if k != "descripcion"}
+            avisos[r["id"]] = guardado
+        estado["meta"] = {"ultima_corrida": ahora}
+        estado["ids_vistos"] = sorted(VISTOS_PREVIOS | set(por_id))
+        guardar(os.path.join(DATA, "vistos.json"), estado)
+        guardar(os.path.join(DATA, "ultimo.json"), {"meta": meta, "nuevos": sorted(nuevos), "bajas": sorted(bajas),
+                                                    "vigentes": [{k: v for k, v in r.items() if k != "descripcion"} for r in unicos]})
+
+    os.makedirs(REPORTES, exist_ok=True)
+    nombre = dt.datetime.now().strftime("%Y-%m-%d_%H%M") + (".prueba" if args.sin_guardar else "") + ".html"
+    ruta = os.path.join(REPORTES, nombre)
+    escribir_reporte(unicos, nuevos, bajas, meta, ruta)
+    escribir_reporte(unicos, nuevos, bajas, meta, os.path.join(REPORTES, "ultimo.html"))
+    escribir_csv(unicos, os.path.join(REPORTES, "ultimo.csv"))
+
+    log(f"\nLeídos {len(por_id)} · vigentes {len(unicos)} · nuevos {len(nuevos)} · bajaron {len(bajas)}")
+    log(f"Descartes: {descartes}")
+    if errores:
+        log(f"Errores: {errores}")
+    log(f"Reporte: {ruta}")
+    with open(os.path.join(DATA, "ultima_corrida.log"), "w", encoding="utf-8") as f:
+        f.write("\n".join(LOG))
+
+    abrir = cfg.get("reporte", {}).get("abrir_al_terminar", "nunca")
+    if args.abrir and (abrir == "siempre" or (abrir == "si_hay_nuevos" and (nuevos or bajas))):
+        webbrowser.open("file:///" + ruta.replace("\\", "/"))
+    return 0 if len(errores) < len([1 for v in cfg["fuentes"].values() if v.get("activa")]) else 1
+
+
+if __name__ == "__main__":
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    sys.exit(main())

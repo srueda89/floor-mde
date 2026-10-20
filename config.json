@@ -1,0 +1,497 @@
+{
+  "criterios": {
+    "precio_max": 4000000,
+    "precio_max_incluye_admin": true,
+    "area_min": 40,
+    "area_min_duro": 40,
+    "area_ideal": 50,
+    "tipos": [
+      "apartamento",
+      "apartaestudio",
+      "casa"
+    ],
+    "excluir_amoblados": false,
+    "nota_amoblados": "20/10: amoblado está bien, se puede negociar sin muebles. No se descarta; sale con chip y el mensaje pregunta.",
+    "deseables": [],
+    "descartar_si_dice_no": false,
+    "anunciantes_solo_web_propia": {
+      "fincaraiz": [
+        "prointegral"
+      ]
+    },
+    "nota_anunciantes": "20/10: Prointegral se toma solo de su web (fuente prointegral). En fincaraiz tenía 219 avisos; muestra de 15 por código (code2): 13 ya no existen en su web (última actualización en fincaraiz 10/06/2026) y los 2 vigentes ya salen por la fuente propia.",
+    "solo_doble_ambiente": true,
+    "requiere_parqueadero": true,
+    "max_min_carro": 15,
+    "excluir_municipios": [
+      "sabaneta",
+      "itagui",
+      "la estrella",
+      "caldas",
+      "bello",
+      "rionegro"
+    ],
+    "nota_no_negociables": "20/10: doble ambiente (sin apartaestudio/loft/monoambiente), parqueadero confirmado, ≤ 15 min en carro a CC Oviedo (con factor de tráfico; sin ruta calculable se descarta), sin Sabaneta ni otros municipios. Se aplican después de calcular rutas (filtros_finales).",
+    "nota": "Límites duros: precio_max (con admin), área ≥ area_min_duro (sin dato pasa), sin amoblar y la zona. Todo lo demás solo puntúa (ver preferencias). area_min sigue como filtro en las fuentes que lo piden en la URL (prointegral, houm)."
+  },
+  "preferencias": {
+    "nota": "Lo que sube o baja el puntaje. Ajustar los pesos acá; no descarta nada.",
+    "precio_ideal": 2200000,
+    "area_ideal": 50,
+    "area_min": 40,
+    "referencia": {
+      "nombre": "CC Oviedo",
+      "lat": 6.1992,
+      "lon": -75.575,
+      "a_pie_km": 1.2,
+      "carro_km": 5
+    },
+    "rutas": {
+      "nota": "Minutos reales por calles (routing.openstreetmap.de). El carro de OSRM no tiene tráfico: se multiplica por factor_trafico. Si no hay ruta se usan los km de referencia.",
+      "activo": true,
+      "factor_trafico": 1.5,
+      "carro_max_min": 15,
+      "pie_max_min": 20
+    },
+    "zonas_preferidas": [
+      "San Diego"
+    ],
+    "vigilar": [
+      "meseta de san diego",
+      "meseta san diego",
+      "portal de san diego",
+      "portal san diego",
+      "loma de san diego",
+      "alto de san diego",
+      "asomadera"
+    ],
+    "nota_vigilar": "Nombres que el usuario vio o le gustan. Se buscan en título, barrio, dirección y descripción; suman 'zona vigilada' y salen con chip.",
+    "deseables_sin_dato_resta": [],
+    "pesos": {
+      "area_ideal": 2,
+      "area_chica": -2,
+      "area_sin_dato": -1,
+      "precio_ideal": 1.5,
+      "precio_por_100k_extra": 0.5,
+      "a_pie": 3,
+      "en_carro": 1.5,
+      "lejos": -1,
+      "zona_preferida": 1.5,
+      "deseable_sin_dato": -0.5,
+      "admin_informada": 0.5,
+      "features": {
+        "zona vigilada": 2,
+        "unidad cerrada": 1.5,
+        "parqueadero": 1,
+        "mascotas": 0,
+        "nevera": 1,
+        "lavadora": 1,
+        "tranquilo": 1,
+        "remodelado": 1,
+        "corto plazo": 0,
+        "piscina": 1,
+        "gimnasio": 0.5,
+        "ascensor": 1,
+        "balcón": 0.5,
+        "portería 24h": 0.5,
+        "servicios incluidos": 0.5,
+        "amoblado (negociable)": 0,
+        "sobre vía principal": -1,
+        "sin parqueadero": -1.5,
+        "no admite mascotas": 0,
+        "piso alto": 1
+      },
+      "piso_alto": 1
+    },
+    "piso_alto_desde": 4,
+    "nota_20_10": "Sin mascotas (no puntúan ni se preguntan). Plazo 1 año: contrato corto ya no suma. Suma ascensor y piso alto (≥ piso_alto_desde o texto \"piso alto/vista\")."
+  },
+  "contacto": {
+    "nota": "El botón de WhatsApp abre el chat con este mensaje ya escrito; el envío lo hace el usuario.",
+    "mudanza": "mediados de noviembre de 2026 (alrededor del 15)",
+    "saludo": "Hola, buen día. Vi este inmueble y me interesa arrendarlo para entrar en {mudanza}:",
+    "pedido": "¿Me pueden enviar una cotización con lo siguiente?",
+    "siempre": [
+      "Disponibilidad para entrar en {mudanza} (fecha exacta)",
+      "Canon + administración y qué incluye la administración",
+      "Costo total para entrar: estudio, póliza, primer mes y cualquier otro cobro",
+      "Requisitos: fiador o póliza, ingresos, documentos",
+      "Contrato a 1 año: ¿cuánto es el incremento anual y cómo es la renovación?"
+    ],
+    "cierre": "¿Cuándo lo puedo visitar? Gracias.",
+    "estimacion": {
+      "nota": "Valores de referencia para la tarjeta; se confirman con la cotización. En vivienda urbana la ley 820 no permite depósitos en dinero.",
+      "estudio": 150000,
+      "meses_contrato": 3
+    },
+    "max_fichas_por_corrida": 300,
+    "directorio": {
+      "alberto alvarez": "3104160731",
+      "santa fe": "3006557529",
+      "prointegral": "3159864694"
+    },
+    "nota_directorio": "WhatsApp de la inmobiliaria, tomado de sus propios avisos (albertoalvarez PortalPhone, santafe, prointegral). Se usa cuando el aviso (p. ej. fincaraiz) no trae número y el anunciante coincide por nombre.",
+    "si_falta": {
+      "admin": "¿Cuánto es la administración?",
+      "estrato": "¿Qué estrato es?",
+      "parqueadero": "¿Tiene parqueadero?",
+      "nevera": "¿Incluye nevera?",
+      "lavadora": "¿Incluye lavadora?",
+      "unidad cerrada": "¿Es unidad cerrada?",
+      "area": "¿Cuántos m² tiene?",
+      "amoblado": "Veo que está amoblado: ¿se puede arrendar sin muebles o con menos? ¿Cuánto queda el canon así?",
+      "ascensor": "¿Tiene ascensor? ¿En qué piso queda?"
+    }
+  },
+  "zona": {
+    "nota": "Caja de coordenadas que cubre El Poblado, Envigado, Guayabal y San Diego. Lo que caiga fuera se descarta (si el aviso trae coordenadas).",
+    "lat_min": 6.14,
+    "lat_max": 6.244,
+    "lon_min": -75.605,
+    "lon_max": -75.54,
+    "zonas_ok": [
+      "El Poblado",
+      "Envigado",
+      "Guayabal",
+      "San Diego"
+    ],
+    "barrios_ok": [
+      "poblado",
+      "alejandria",
+      "palmas",
+      "astorga",
+      "castropol",
+      "ciudad del rio",
+      "campestre",
+      "castillo",
+      "diamante",
+      "tesoro",
+      "aguacatala",
+      "florida",
+      "lalinde",
+      "las lomas",
+      "las santas",
+      "encierro",
+      "gonzalez",
+      "loma del indio",
+      "balsos",
+      "naranjos",
+      "parra",
+      "manila",
+      "milla de oro",
+      "patio bonito",
+      "provenza",
+      "san lucas",
+      "santa maria de los angeles",
+      "transversal",
+      "vizcaya",
+      "intercontinental",
+      "san diego",
+      "barrio colombia",
+      "guayabal",
+      "la colina",
+      "cristo rey",
+      "cristorey",
+      "campo amor",
+      "trinidad",
+      "el rodeo",
+      "envigado",
+      "esmeraldal",
+      "zuniga",
+      "la mina",
+      "el chingui",
+      "loma del atravesado",
+      "las vegas",
+      "oviedo",
+      "benedictinos",
+      "otra parte",
+      "la sebastiana",
+      "el portal",
+      "jardines",
+      "alcala",
+      "el dorado",
+      "las flores",
+      "milan",
+      "el trianon",
+      "la magnolia",
+      "loma de las brujas",
+      "san marcos",
+      "villagrande",
+      "la paz",
+      "las antillas",
+      "el esmeraldal"
+    ],
+    "nota_barrios": "Si el aviso no trae coordenadas y su zona no es una de zonas_ok, el barrio tiene que contener alguno de barrios_ok."
+  },
+  "fuentes": {
+    "fincaraiz": {
+      "activa": true,
+      "zonas": {
+        "El Poblado": "el-poblado/suroriente/medellin",
+        "Envigado": "envigado/antioquia",
+        "Guayabal": "guayabal/medellin",
+        "San Diego": "san-diego/centro/medellin"
+      },
+      "tipos": {
+        "apartamento": "apartamentos",
+        "apartaestudio": "apartaestudios",
+        "casa": "casas"
+      }
+    },
+    "metrocuadrado": {
+      "activa": true,
+      "zonas": {
+        "El Poblado": "medellin/el-poblado",
+        "Envigado": "envigado",
+        "Guayabal": "medellin/guayabal",
+        "San Diego": "medellin/san-diego"
+      },
+      "tipos": {
+        "apartamento": "apartamentos",
+        "apartaestudio": "apartaestudios",
+        "casa": "casas"
+      }
+    },
+    "ciencuadras": {
+      "activa": true,
+      "nota": "Sin paginación por HTML: se parte el rango de precio hasta que cada consulta quepa en 20. Cobertura parcial.",
+      "zonas": {
+        "El Poblado": "medellin/el-poblado",
+        "Envigado": "envigado",
+        "Guayabal": "medellin/guayabal",
+        "San Diego": "medellin/la-candelaria"
+      },
+      "tipos": {
+        "apartamento": "apartamento",
+        "apartaestudio": "apartaestudio",
+        "casa": "casa"
+      },
+      "precio_desde": 600000
+    },
+    "albertoalvarez": {
+      "activa": true,
+      "nota": "La API no filtra precio: se ordena por precio ascendente y se corta al pasar el tope. Sin admin.",
+      "consultas": {
+        "El Poblado": {
+          "city": "medellin",
+          "zone": "el-poblado"
+        },
+        "Guayabal": {
+          "city": "medellin",
+          "zone": "guayabal"
+        },
+        "Envigado": {
+          "city": "envigado"
+        }
+      },
+      "tipos": {
+        "apartamento": "apartamento",
+        "apartaestudio": "apartaestudio",
+        "casa": "casa"
+      }
+    },
+    "espaciourbano": {
+      "activa": true,
+      "nota": "HTML por barrio, más nuevo primero, sin filtro de precio. Después de la primera corrida corta en cuanto una página es toda conocida.",
+      "consultas": {
+        "El Poblado": {
+          "pCiudad": 10000,
+          "nCiudad": "Medellin",
+          "barrios": [
+            "El Poblado",
+            "Alejandria",
+            "Loma de Alejandria",
+            "Alto De Las Palmas",
+            "Altos del Poblado",
+            "Astorga",
+            "Castropol",
+            "Ciudad del Rio",
+            "El Campestre",
+            "El Castillo",
+            "El Diamante 2",
+            "El Tesoro",
+            "La Aguacatala",
+            "La Florida",
+            "Lalinde",
+            "Las Lomas",
+            "Las Santas",
+            "Loma El Encierro",
+            "Loma Los Gonzalez",
+            "Loma del Indio",
+            "Los Balsos",
+            "Los Balsos 2",
+            "Los Naranjos",
+            "Los Parra",
+            "Manila",
+            "Milla de Oro",
+            "Patio Bonito",
+            "Provenza",
+            "San Lucas",
+            "Santa María de los Angeles",
+            "Transversal Inferior",
+            "Transversal Intermedia",
+            "Transversal Superior",
+            "Vizcaya",
+            "Vía Las Palmas",
+            "Intercontinental"
+          ]
+        },
+        "San Diego": {
+          "pCiudad": 10000,
+          "nCiudad": "Medellin",
+          "barrios": [
+            "San Diego",
+            "Barrio Las Palmas",
+            "las palmas",
+            "Barrio Colombia"
+          ]
+        },
+        "Guayabal": {
+          "pCiudad": 10000,
+          "nCiudad": "Medellin",
+          "barrios": [
+            "Guayabal",
+            "La Colina",
+            "Cristorey",
+            "Campo Amor",
+            "Santa Fé",
+            "Trinidad",
+            "El Rodeo"
+          ]
+        },
+        "Envigado": {
+          "pCiudad": 10001,
+          "nCiudad": "Envigado"
+        }
+      },
+      "tipos": {
+        "apartamento": 1,
+        "apartaestudio": 4,
+        "casa": 2
+      }
+    },
+    "santafe": {
+      "activa": true,
+      "whatsapp": "573006557529",
+      "nota": "Arrendamientos Santa Fe. HTML con filtro de precio en el servidor. Admin solo en el detalle.",
+      "sectores": [
+        "Poblado",
+        "San Diego",
+        "San Diego Poblado",
+        "Envigado",
+        "Guayabal"
+      ],
+      "zona_por_sector": {
+        "San Diego": "San Diego",
+        "Poblado": "El Poblado",
+        "Envigado": "Envigado",
+        "Guayabal": "Guayabal"
+      },
+      "tipos": {
+        "apartamento": "Apartamento",
+        "apartaestudio": "ApartaEstudio",
+        "casa": "Casa"
+      }
+    },
+    "prointegral": {
+      "activa": true,
+      "nota": "API JSON. Poco inventario en el rango (sobre todo Poblado caro). Sin coordenadas casi siempre.",
+      "municipios": {
+        "Medellín": 1,
+        "Envigado": 47
+      },
+      "tipos": {
+        "apartamento": 1,
+        "apartaestudio": 8,
+        "casa": 2
+      }
+    },
+    "houm": {
+      "activa": true,
+      "nota": "API JSON, inventario chico. Trae todo y se filtra acá.",
+      "comunas": [
+        "Medellin",
+        "Envigado"
+      ]
+    },
+    "arrendamientosenvigado": {
+      "activa": true,
+      "nota": "Arrendamientos Envigado S.A.S. El listado se arma en el navegador: inmuebles del sitemap + datos de cada ficha. Fichas en data/cache_arrendamientosenvigado.json; se vuelven a pedir si cambia el lastmod (y el aviso no se había visto) o pasan refrescar_dias. Los 'similares' de cada ficha llenan el caché sin pedir sus fichas. La ficha principal no trae coordenadas (solo los similares).",
+      "base": "https://arrendamientosenvigadosa.com.co",
+      "municipios": [
+        "envigado",
+        "medellin"
+      ],
+      "contacto": "Arrendamientos Envigado",
+      "whatsapp": "573166333336",
+      "telefono": "6044446868",
+      "max_fichas_por_corrida": 350,
+      "refrescar_dias": 7
+    },
+    "wasi": {
+      "activa": true,
+      "nota": "Inmobiliarias sobre Wasi (mismo HTML). Listado con tope de precio en el servidor, 12 por página. Ficha (estrato, coordenadas, WhatsApp) solo para lo nuevo en zona; queda en data/cache_wasi.json.",
+      "inmobiliarias": {
+        "inmobiliariapoblasur.com": "Poblasur",
+        "inmobiliariaproteger.com": "Proteger",
+        "lemontinmobiliaria.com": "Lemont",
+        "proventoinmobiliaria.com": "Provento"
+      },
+      "municipios": [
+        "medellin",
+        "envigado"
+      ],
+      "tipos": {
+        "apartamento": ["apartamento", 2],
+        "casa": ["casa", 1],
+        "apartaestudio": ["apartaestudio", 14]
+      },
+      "max_paginas": 20,
+      "max_fichas_por_corrida": 150
+    },
+    "abaco": {
+      "activa": true,
+      "nota": "Ábaco Arrendamientos (SIMI). Listado HTML; Medellín sin filtros en la URL (se filtra acá). Sin coordenadas ni admin. Ficha (garajes, comodidades, asesor con WhatsApp) una vez por inmueble en data/cache_abaco.json.",
+      "consultas": {
+        "Envigado": "/inmuebles/Arriendo/clases_Apartamento_Casa/municipios_Envigado/precio_0_{precio_max}/",
+        "Medellín": "/inmuebles/Arriendo/municipios_Medell%C3%ADn"
+      },
+      "municipios": [
+        "envigado",
+        "medellin"
+      ],
+      "whatsapp": "573183540430",
+      "telefono": "6044443342",
+      "max_paginas": 20,
+      "max_fichas_por_corrida": 120
+    },
+    "puntopropiedad": {
+      "activa": true,
+      "prueba": true,
+      "nota": "A PRUEBA: medir cuántos avisos son nuevos (no unidos a otra fuente) durante una semana. Agregador; solo listado (sin ficha: sin parqueadero ni estrato, así que muchos caen en 'sin parqueadero confirmado'). En Medellín se queda con lo que cae en la caja de zona.",
+      "tipos": "apartamentos,casas",
+      "consultas": {
+        "Envigado": "envigado",
+        "El Poblado": "medellin/suroriente",
+        "Guayabal": "medellin/suroccidente",
+        "San Diego": "medellin/centro"
+      },
+      "area_min": 40,
+      "max_paginas": 40
+    },
+    "descartadas": {
+      "mercadolibre": "Muro anti-bots (account-verification) y API con OAuth.",
+      "getvico": "Habitaciones amobladas / coliving.",
+      "ayura": "Carga avisos desde un servicio embebido (sbx360) no identificado. Revisar a mano en Chrome si hace falta."
+    }
+  },
+  "reporte": {
+    "abrir_al_terminar": "si_hay_nuevos"
+  },
+  "mapa": {
+    "nota": "Basemaps de CARTO. La clave va en config.local.json (ignorado por git); sin clave igual funciona.",
+    "clave": "",
+    "claro": "https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png",
+    "oscuro": "https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png"
+  }
+}

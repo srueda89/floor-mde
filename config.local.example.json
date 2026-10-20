@@ -1,0 +1,6 @@
+{
+  "_nota": "Copia este archivo como config.local.json y pon tus valores. Se mezcla sobre config.json y no va al repo.",
+  "mapa": {
+    "clave": "TU_CLAVE_DE_CARTO"
+  }
+}

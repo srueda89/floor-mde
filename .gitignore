@@ -1,0 +1,14 @@
+# Datos personales y estado de cada corrida (favoritos, seguimiento, avisos vistos, cachés)
+data/
+reportes/
+
+# Configuración personal: claves (CARTO) y overrides locales
+config.local.json
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Respaldos que deja el trabajo manual
+*.bak-*
