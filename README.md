@@ -1,8 +1,21 @@
-# habi-mde
+# floor-mde
 
 Buscador personal de arriendos en Medellín. Cada mañana junta los avisos de varios portales e inmobiliarias, descarta lo que no sirve, ordena el resto según qué tan bien encaja y arma un reporte HTML con mapa, comparador y botón de WhatsApp para pedir cotización.
 
-Hecho con Python estándar (sin dependencias) y una página HTML estática. Corre en Windows con una tarea programada, pero el script funciona en cualquier sistema con Python 3.10+.
+Hecho con Python estándar (sin dependencias) y una página HTML estática. Funciona igual en Windows, macOS y Linux con Python 3.10+.
+
+También es una **skill de Claude Code**: el `SKILL.md` de la raíz le explica a Claude cómo correrlo, resumir lo nuevo, validar avisos y ajustar criterios.
+
+## Instalar
+
+```bash
+# como skill personal de Claude Code (o dentro de .claude/skills/ de un proyecto)
+git clone https://github.com/srueda89/floor-mde.git ~/.claude/skills/floor-mde
+cd ~/.claude/skills/floor-mde
+cp config.local.example.json config.local.json   # opcional: clave de CARTO para el mapa
+```
+
+También se puede clonar en cualquier carpeta y usar sin Claude. Después, ajustar `config.json` (punto de referencia, tope, zona) y correr.
 
 ## Qué hace
 
@@ -29,6 +42,7 @@ Hecho con Python estándar (sin dependencias) y una página HTML estática. Corr
 
 ```bash
 python -I arriendos.py --abrir                    # corrida completa; abre el reporte si hay novedades
+python -I arriendos.py --log data/tarea.log       # igual, con la salida a un archivo (para tareas programadas)
 python -I arriendos.py --solo fincaraiz --sin-guardar   # probar una fuente sin tocar el estado
 python -I arriendos.py --regenerar --abrir        # rearmar el reporte con la config actual, sin descargar nada
 python -I auditar.py                              # cobertura por fuente, incoherencias y muestra en vivo
@@ -37,16 +51,25 @@ python -I validar_ubicacion.py                    # avisos cuyo barrio no cuadra
 
 Una corrida completa tarda entre 15 y 30 minutos la primera vez (lee fichas y calcula rutas). Las siguientes son más rápidas porque reutilizan lo ya leído.
 
-### Tarea programada (Windows)
+### Corrida diaria
 
-`correr_oculto.vbs` lanza `correr_diario.cmd` sin ventana. Ajusta la ruta de Python en `correr_diario.cmd` y registra la tarea en PowerShell:
+`python` puede ser `python3` según el equipo. `--log` deja la salida en un archivo, así que no hace falta ningún script del sistema.
+
+**Windows** (Programador de tareas; `pythonw` corre sin ventana):
 
 ```powershell
-$dir = "C:\ruta\a\habi-mde"
-$accion = New-ScheduledTaskAction -Execute "wscript.exe" -Argument "//B //Nologo `"$dir\correr_oculto.vbs`"" -WorkingDirectory $dir
+$dir = "C:\ruta\a\floor-mde"; $py = (Get-Command pythonw).Source
+uta\floor-mde"; $py = (Get-Command pythonw).Source
+$accion = New-ScheduledTaskAction -Execute $py -Argument "-I arriendos.py --abrir --log data\tarea.log" -WorkingDirectory $dir
 $cuando = New-ScheduledTaskTrigger -Daily -At 7:00
 $ajustes = New-ScheduledTaskSettingsSet -WakeToRun -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 90) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
-Register-ScheduledTask -TaskName "Arriendos MDE" -Action $accion -Trigger $cuando -Settings $ajustes
+Register-ScheduledTask -TaskName "floor-mde" -Action $accion -Trigger $cuando -Settings $ajustes
+```
+
+**Linux / macOS** (cron; en macOS también sirve launchd):
+
+```bash
+0 7 * * * cd /ruta/a/floor-mde && python3 -I arriendos.py --log data/tarea.log
 ```
 
 El log de cada corrida queda en `data/tarea.log`.
@@ -75,8 +98,8 @@ plantilla_reporte.html   plantilla del reporte (filtros, mapa, comparador, segui
 auditar.py               auditoría de datos y muestra en vivo contra el aviso publicado
 validar_ubicacion.py     barrio vs. coordenadas (OpenStreetMap)
 config.json              criterios, preferencias, contacto y fuentes
-correr_diario.cmd        lo ejecuta la tarea programada
-correr_oculto.vbs        lanza el .cmd sin ventana
+SKILL.md                 instrucciones para usarlo como skill de Claude Code
+config.local.example.json  plantilla de valores personales (config.local.json, ignorado)
 ESTADO.md                bitácora: qué se hizo, decisiones y pendientes
 data/                    (ignorado) estado, favoritos, cachés de fichas, rutas y geocodificación
 reportes/                (ignorado) reportes HTML y CSV

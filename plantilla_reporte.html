@@ -59,6 +59,7 @@ main{max-width:1280px;margin:0 auto;padding:16px;display:grid;grid-template-colu
 .chip.falta{background:transparent;border:1px dashed currentColor;opacity:.6}
 .dist{color:var(--ink)}
 .est{color:var(--ink);font-size:12px}
+.dudosa{color:var(--new);font-size:12px}
 [hidden]{display:none!important}
 .tabs{display:flex;gap:4px;flex-basis:100%}
 .tab{font:inherit;font-size:13px;background:none;border:none;border-bottom:2px solid transparent;color:var(--muted);padding:6px 10px;cursor:pointer}
@@ -432,6 +433,7 @@ function card(d) {
       <div class="where">${esc(d.barrio || d.zona)} <span>· ${esc(d.zona)} · ${esc(d.tipo)}</span></div>
       <div class="specs">${esc(specs)}</div>
       ${distTxt(d) ? `<div class="specs dist">${esc(distTxt(d))}</div>` : ''}
+      ${d.ubic_dudosa ? `<div class="specs dudosa">⚠ Dice ${esc(d.ubic_dudosa.dice)}, pero el pin del mapa queda a ${d.ubic_dudosa.km} km de ese barrio. Confirma la dirección; los minutos usan el peor de los dos puntos${d.min_carro_pin != null && d.min_carro_alt != null ? ` (pin ${d.min_carro_pin} min · barrio ${d.min_carro_alt} min)` : ''}.</div>` : ''}
       ${d.direccion ? `<div class="specs">${esc(d.direccion)}</div>` : ''}
       <div class="chips">${d.features.map(f => `<span class="chip ${TOP.has(f) ? 'top' : ''}">${esc(f)}</span>`).join('')}${OBLIG.filter(f => !d.features.includes(f)).map(f => `<span class="chip falta">${esc(f)} ?</span>`).join('')}</div>
       ${d.nota ? `<div class="nota">${esc(d.nota)}</div>` : ''}

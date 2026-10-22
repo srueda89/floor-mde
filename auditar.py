@@ -69,6 +69,9 @@ def vivo(r):
     # albertoalvarez trae "no está disponible" en la plantilla aunque el aviso esté activo: ahí solo cuenta el precio
     if r["fuente"] != "albertoalvarez" and re.search(r"inmueble no encontrado|ya fue arrendado|p[aá]gina no encontrada|ya no est[aá] disponible", h, re.I):
         return "el portal dice que ya no está disponible"
+    # uribienes y lasvegas (Domus) pintan la ficha con JS: el precio no viene en el HTML, solo se prueba que abra
+    if r["fuente"] in ("uribienes", "lasvegas"):
+        return None
     if canon and canon not in plano and str(r["total"] or "") not in plano:
         return f"no encontré el precio {r['canon']:,} en la página"
     return None
@@ -78,7 +81,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--vivo", type=int, default=3, help="avisos por fuente para revisar en vivo")
     args = ap.parse_args()
-    cfg = json.load(open(os.path.join(a.BASE, "config.json"), encoding="utf-8"))
+    cfg = a.cargar_config()
     u = json.load(open(os.path.join(a.DATA, "ultimo.json"), encoding="utf-8"))
     vs = u["vigentes"]
     print(f"Corrida {u['meta']['fecha']}: {len(vs)} vigentes\n")
