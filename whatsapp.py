@@ -10,10 +10,16 @@ Selección, en este orden:
   2. favoritos de data/marcas.json
   3. los --top N mejor puntuados con WhatsApp (por defecto 15)
 
+Los avisos elegidos que no traen número salen aparte, con su teléfono o el enlace al aviso.
+Lo que ya quedó listo se anota en data/whatsapp_listos.json y no se repite en la siguiente
+corrida (--repetir lo incluye otra vez). También deja reportes/seguimiento-contactados.json:
+impórtalo en el reporte ("Importar seguimiento") para que esos avisos pasen a "Contactado".
+
 Uso:  python -I whatsapp.py --abrir            (abre la página en Chrome)
       python -I whatsapp.py --top 30 --solo-nuevos
 """
 import argparse
+import datetime as dt
 import glob
 import html
 import json
@@ -103,13 +109,12 @@ def elegir(vigentes, nuevos, args):
         ya = {i for i, s in seg.items() if s.get("desc") or s.get("estado", "") in SALTAR_ESTADOS}
         elegidos = [d for d in vigentes if d["id"] not in ya and (not args.solo_nuevos or d["id"] in nuevos)]
         origen = f"top {args.top} por puntaje" + (" (solo nuevos)" if args.solo_nuevos else "")
-    elegidos = [d for d in elegidos if wa_num(d.get("whatsapp"))]
     if not favs:
-        elegidos = sorted(elegidos, key=lambda d: -d.get("puntaje", 0))[:args.top]
-    return elegidos, origen
+        elegidos = sorted((d for d in elegidos if wa_num(d.get("whatsapp"))), key=lambda d: -d.get("puntaje", 0))[:args.top]
+    return elegidos, origen, seg
 
 
-def pagina(chats, origen, k):
+def pagina(chats, sin_numero, origen, k):
     tarjetas = []
     for numero, avisos, texto in chats:
         url_web = f"https://web.whatsapp.com/send?phone={numero}&text={urllib.parse.quote(texto)}"
@@ -122,6 +127,11 @@ def pagina(chats, origen, k):
 <details><summary>Ver mensaje</summary><pre>{html.escape(texto)}</pre></details>
 <a class="btn wa" href="{html.escape(url_web)}" target="_blank" rel="noopener">Abrir chat</a>
 <button class="btn" data-msg="{html.escape(texto)}">Copiar mensaje</button></section>""")
+    aparte = "".join(
+        f'<li><a href="{html.escape(d["url"])}" target="_blank" rel="noopener">{html.escape(str(d.get("titulo") or d.get("barrio")))}</a>'
+        f' · {fmt(d.get("total"))} · {html.escape(str(d.get("contacto") or "sin nombre"))}'
+        f'{" · tel " + html.escape(str(d["telefono"])) if d.get("telefono") else ""}</li>' for d in sin_numero)
+    aparte = f'<section class="chat"><h2>Sin WhatsApp ({len(sin_numero)})</h2><p>Llama o usa el formulario del aviso.</p><ul>{aparte}</ul></section>' if sin_numero else ""
     return f"""<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Chats de WhatsApp para cotizar</title>
 <style>:root{{color-scheme:light dark;--bg:#fff;--ink:#1b1b1b;--card:#f4f4f4;--wa:#1f8f4e}}
@@ -133,6 +143,7 @@ body{{font:15px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--ink);m
 <h1>Chats de WhatsApp para cotizar</h1>
 <p>{len(chats)} conversaciones · {html.escape(origen)}. "Abrir chat" usa WhatsApp Web en este Chrome con el mensaje ya escrito; el envío lo haces tú.</p>
 {"".join(tarjetas)}
+{aparte}
 <script>document.addEventListener('click',async e=>{{const b=e.target.closest('[data-msg]');if(!b)return;
 try{{await navigator.clipboard.writeText(b.dataset.msg);b.textContent='Copiado ✓'}}catch(_){{b.textContent='No se pudo copiar'}}
 setTimeout(()=>b.textContent='Copiar mensaje',1800)}});</script></html>"""
@@ -153,6 +164,7 @@ def main():
     ap.add_argument("--seguimiento", help="JSON de 'Exportar seguimiento' del reporte")
     ap.add_argument("--top", type=int, default=15, help="cuántos si no hay favoritos (15)")
     ap.add_argument("--solo-nuevos", action="store_true", help="sin favoritos: solo avisos nuevos")
+    ap.add_argument("--repetir", action="store_true", help="incluir avisos que ya quedaron listos en corridas anteriores")
     ap.add_argument("--abrir", action="store_true", help="abrir la página en Chrome al terminar")
     args = ap.parse_args()
 
@@ -160,9 +172,18 @@ def main():
     if not ultimo:
         print("No hay data/ultimo.json: corre primero `python -I arriendos.py`.")
         return 1
-    elegidos, origen = elegir(ultimo["vigentes"], set(ultimo.get("nuevos", [])), args)
-    if not elegidos:
-        print("Ningún aviso elegido tiene WhatsApp. Marca favoritos en el reporte o sube --top.")
+    elegidos, origen, seg = elegir(ultimo["vigentes"], set(ultimo.get("nuevos", [])), args)
+    ruta_listos = os.path.join(DATA, "whatsapp_listos.json")
+    listos = cargar(ruta_listos, {})
+    if not args.repetir:
+        ya = len(elegidos)
+        elegidos = [d for d in elegidos if d["id"] not in listos]
+        if ya != len(elegidos):
+            print(f"{ya - len(elegidos)} avisos ya quedaron listos antes (--repetir para incluirlos).")
+    sin_numero = [d for d in elegidos if not wa_num(d.get("whatsapp"))]
+    elegidos = [d for d in elegidos if wa_num(d.get("whatsapp"))]
+    if not elegidos and not sin_numero:
+        print("No hay avisos nuevos para escribir. Marca favoritos en el reporte, sube --top o usa --repetir.")
         return 1
 
     k = ultimo["meta"].get("contacto", {})
@@ -170,12 +191,27 @@ def main():
     for d in elegidos:
         por_numero.setdefault(wa_num(d["whatsapp"]), []).append(d)
     chats = [(n, a[:MAX_AVISOS_POR_CHAT], mensaje(a[:MAX_AVISOS_POR_CHAT], k)) for n, a in por_numero.items()]
+    incluidos = [d for _, avisos, _ in chats for d in avisos]  # los que pasan del tope quedan para la próxima
 
     os.makedirs(REPORTES, exist_ok=True)
     ruta = os.path.join(REPORTES, "whatsapp.html")
     with open(ruta, "w", encoding="utf-8") as f:
-        f.write(pagina(chats, origen, k))
-    print(f"{len(chats)} chats ({len(elegidos)} avisos, {origen}) -> {ruta}")
+        f.write(pagina(chats, sin_numero, origen, k))
+    ahora = dt.datetime.now().strftime("%Y-%m-%dT%H:%M")
+    for d in incluidos:
+        listos[d["id"]] = ahora
+    # mismo formato que "Exportar seguimiento": al importarlo no se pierden favoritos ni notas ya marcados
+    contactados = {d["id"]: dict(seg.get(d["id"], {}), estado="contactado", t=ahora, url=d["url"], barrio=d.get("barrio"),
+                                 total=d.get("total")) for d in incluidos}
+    with open(ruta_listos, "w", encoding="utf-8") as f:
+        json.dump(listos, f, ensure_ascii=False, indent=1)
+    with open(os.path.join(REPORTES, "seguimiento-contactados.json"), "w", encoding="utf-8") as f:
+        json.dump(contactados, f, ensure_ascii=False, indent=1)
+    print(f"{len(chats)} chats ({len(incluidos)} avisos, {origen}) -> {ruta}")
+    if sin_numero:
+        print(f"{len(sin_numero)} sin WhatsApp (en la página, al final):")
+        for d in sin_numero:
+            print(f"  - {d.get('contacto') or 'sin nombre'} · {fmt(d.get('total'))} · {d.get('telefono') or d['url']}")
     if args.abrir:
         abrir_en_chrome(ruta)
     return 0

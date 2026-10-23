@@ -49,7 +49,7 @@ Todo vive en la carpeta de este `SKILL.md` (en adelante, **la carpeta**). Solo n
 - Si el cambio no requiere descargar (pesos, filtros finales, mensaje): `--regenerar`. Si cambia el tope de precio o la zona: corrida completa.
 - Anotar la decisión en `ESTADO.md`.
 
-**Conversaciones de WhatsApp**: `python -I whatsapp.py --abrir` (acepta `--seguimiento archivo.json`, `--top N`, `--solo-nuevos`). Nunca enviar mensajes por el usuario; solo dejar los chats listos.
+**Conversaciones de WhatsApp**: `python -I whatsapp.py --abrir` (acepta `--seguimiento archivo.json`, `--top N`, `--solo-nuevos`). Nunca enviar mensajes por el usuario; solo dejar los chats listos. Lo ya preparado se anota en `data/whatsapp_listos.json` (no se repite sin `--repetir`); los favoritos sin número salen como "Sin WhatsApp". Para marcarlos "Contactado", el usuario importa `reportes/seguimiento-contactados.json` en el reporte (Importar seguimiento).
 
 **Revisar calidad**: `python -I auditar.py` y `python -I validar_ubicacion.py`. Si una inmobiliaria publica avisos viejos en un portal y tiene web propia que ya es fuente, agregarla en `criterios.anunciantes_solo_web_propia`.
 

@@ -48,6 +48,10 @@ A quién le escribe, en este orden:
 2. Favoritos de `data/marcas.json`.
 3. Los mejor puntuados con WhatsApp: `--top N` (15 por defecto), y `--solo-nuevos` para limitarlo a lo nuevo.
 
+Los elegidos que no traen número salen al final de la página como "Sin WhatsApp", con su teléfono o el enlace al aviso, y también en la consola.
+
+Lo que ya quedó listo se anota en `data/whatsapp_listos.json` y no se repite en la siguiente corrida (`--repetir` lo incluye otra vez; borrar una entrada del archivo lo libera). Cada corrida deja además `reportes/seguimiento-contactados.json`: impórtalo con **Importar seguimiento** en el reporte para que esos avisos pasen a "Contactado" sin perder favoritos ni notas.
+
 Requisitos: Python 3.10+, Chrome con la sesión de WhatsApp Web iniciada (QR una vez) y una corrida previa (`data/ultimo.json`). Sin Chrome en las rutas habituales abre el navegador por defecto. El texto del mensaje sale de `config.json` → `contacto`.
 
 ## Uso
