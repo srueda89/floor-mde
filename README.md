@@ -45,6 +45,7 @@ python -I arriendos.py --abrir                    # corrida completa; abre el re
 python -I arriendos.py --log data/tarea.log       # igual, con la salida a un archivo (para tareas programadas)
 python -I arriendos.py --solo fincaraiz --sin-guardar   # probar una fuente sin tocar el estado
 python -I arriendos.py --regenerar --abrir        # rearmar el reporte con la config actual, sin descargar nada
+python -I whatsapp.py --abrir                     # deja listos los chats de WhatsApp (favoritos o top 15) en Chrome
 python -I auditar.py                              # cobertura por fuente, incoherencias y muestra en vivo
 python -I validar_ubicacion.py                    # avisos cuyo barrio no cuadra con el pin del mapa
 ```
@@ -95,6 +96,7 @@ Los valores personales que no deben ir al repo (por ejemplo la clave de CARTO en
 ```
 arriendos.py             scraper, filtros, puntaje, rutas y reporte
 plantilla_reporte.html   plantilla del reporte (filtros, mapa, comparador, seguimiento)
+whatsapp.py              arma reportes/whatsapp.html: un chat por número, mensaje de cotización ya escrito
 auditar.py               auditoría de datos y muestra en vivo contra el aviso publicado
 validar_ubicacion.py     barrio vs. coordenadas (OpenStreetMap)
 config.json              criterios, preferencias, contacto y fuentes
