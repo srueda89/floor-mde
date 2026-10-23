@@ -16,6 +16,7 @@ Todo vive en la carpeta de este `SKILL.md` (en adelante, **la carpeta**). Solo n
 | `data/vistos.json` | Estado: todo lo visto, con `primer_visto`, historial de precio y datos ya completados (fichas, rutas). No borrar |
 | `data/marcas.json` | `descartados`, `favoritos` y `notas` {id: texto}. Lo edita Claude a pedido |
 | `reportes/ultimo.html` / `ultimo.csv` | Reporte: tarjetas, filtros, mapa, comparador de favoritos y seguimiento por aviso |
+| `whatsapp.py` | Arma `reportes/whatsapp.html`: un chat por número (avisos de la misma inmobiliaria juntos) con "Abrir chat" en WhatsApp Web y el mensaje de cotización escrito. Elige favoritos del seguimiento exportado, luego `marcas.json`, luego el top N. El envío lo hace el usuario |
 | `auditar.py` | Cobertura por fuente, incoherencias, duplicados y muestra en vivo contra el aviso publicado |
 | `validar_ubicacion.py` | Avisos cuyo barrio no cuadra con el pin del mapa |
 | `ESTADO.md` | Bitácora: decisiones, hallazgos y pendientes. Leerla antes de cambios grandes y anotar ahí lo nuevo |
@@ -47,6 +48,8 @@ Todo vive en la carpeta de este `SKILL.md` (en adelante, **la carpeta**). Solo n
 - Si cambia la zona: ajustar `zona` (caja y `barrios_ok`) y las búsquedas de cada fuente; probar con `--solo FUENTE --sin-guardar`.
 - Si el cambio no requiere descargar (pesos, filtros finales, mensaje): `--regenerar`. Si cambia el tope de precio o la zona: corrida completa.
 - Anotar la decisión en `ESTADO.md`.
+
+**Conversaciones de WhatsApp**: `python -I whatsapp.py --abrir` (acepta `--seguimiento archivo.json`, `--top N`, `--solo-nuevos`). Nunca enviar mensajes por el usuario; solo dejar los chats listos.
 
 **Revisar calidad**: `python -I auditar.py` y `python -I validar_ubicacion.py`. Si una inmobiliaria publica avisos viejos en un portal y tiene web propia que ya es fuente, agregarla en `criterios.anunciantes_solo_web_propia`.
 
