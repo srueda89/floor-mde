@@ -38,6 +38,18 @@ También se puede clonar en cualquier carpeta y usar sin Claude. Después, ajust
 - **Seguimiento por aviso**: favorito, descartado, estado del contacto (contactado, cotización recibida, visita…), precio cotizado y nota. Se guarda en el navegador; se puede exportar e importar en JSON.
 - **Contacto**: "Pedir cotización por WhatsApp" abre el chat con un mensaje ya escrito que pregunta solo lo que falta (administración, estrato, fecha de entrada, requisitos…). El envío lo hace la persona. También "Copiar mensaje" y "Ruta a la referencia" en Google Maps.
 
+## Chats de WhatsApp listos
+
+`python -I whatsapp.py --abrir` arma `reportes/whatsapp.html` y lo abre en Chrome: una tarjeta por número, con el mensaje de cotización ya escrito y los botones **Abrir chat** (WhatsApp Web) y **Copiar mensaje**. Si una inmobiliaria tiene varios de tus avisos, van juntos en un mismo mensaje (máximo 3). Nada se envía solo: el envío lo hace la persona.
+
+A quién le escribe, en este orden:
+
+1. Favoritos del seguimiento exportado (botón **Exportar seguimiento** del reporte). Toma el `arriendos-seguimiento-*.json` más reciente de Descargas, o el que se pase con `--seguimiento ruta.json`. Se saltan los descartados y los que ya están en contactado, respondió, cotización, visita, visitado, lo quiero o no va.
+2. Favoritos de `data/marcas.json`.
+3. Los mejor puntuados con WhatsApp: `--top N` (15 por defecto), y `--solo-nuevos` para limitarlo a lo nuevo.
+
+Requisitos: Python 3.10+, Chrome con la sesión de WhatsApp Web iniciada (QR una vez) y una corrida previa (`data/ultimo.json`). Sin Chrome en las rutas habituales abre el navegador por defecto. El texto del mensaje sale de `config.json` → `contacto`.
+
 ## Uso
 
 ```bash
