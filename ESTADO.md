@@ -14,6 +14,8 @@ Muestra lo nuevo desde la corrida anterior y lo que bajó de precio. Cada aviso 
 
 - 23/10: `whatsapp.py` deja listas las conversaciones: `python -I whatsapp.py --abrir` genera `reportes/whatsapp.html` y lo abre en Chrome (un chat por número, mensaje de `config.json` → `contacto`, "Abrir chat" en WhatsApp Web). Requiere WhatsApp Web con sesión iniciada en ese Chrome. Probado con `--top 5` sin abrir.
 
+- 23/10 tarde: `whatsapp.py` avisa los favoritos sin número (sección "Sin WhatsApp"), no repite chats ya preparados (`data/whatsapp_listos.json`) y genera `reportes/seguimiento-contactados.json` para importarlo en el reporte. Probado con favoritos de prueba; "Abrir chat" en WhatsApp Web sigue sin probarse.
+
 ## Estado (22/10/2026)
 
 - 22/10: corrida completa de las 7:00 terminada (14.320 leídos, 2.990 vigentes, ~25 fuentes con inmobiliarias nuevas: wasi, bemsa, escala, puntopropiedad, duquegiraldo, cabal, domus…). Auditoría ok; uribienes y lasvegas pintan la ficha con JS, `auditar.py` ya no los marca como precio distinto. Tarea pasada a pythonw + `--log`.
