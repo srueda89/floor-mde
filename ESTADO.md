@@ -5,10 +5,18 @@ Todo lo demás ordena por puntaje (`config.json` → `preferencias`, pesos ajust
 Muestra lo nuevo desde la corrida anterior y lo que bajó de precio. Cada aviso trae WhatsApp/Llamar cuando el portal da el número y "Copiar mensaje" con las preguntas que faltan (`config.json` → `contacto`).
 
 - Correr a mano: `python -I arriendos.py --abrir` (o `--solo fincaraiz --sin-guardar` para probar sin tocar el estado)
-- Tarea programada de Windows: **Arriendos MDE**, todos los días 7:00 → `correr_oculto.vbs` (sin ventana, despierta el PC) → `correr_diario.cmd` (log en `data/tarea.log`). Del 17 al 19/10 falló porque se cerraba la consola; arreglado el 20/10.
+- Tarea programada de Windows: **Arriendos MDE**, todos los días 7:00 → `pythonw -I arriendos.py --abrir --log data/tarea.log` (sin ventana, despierta el PC; desde el 22/10, sin .cmd ni .vbs). Del 17 al 19/10 falló porque se cerraba la consola.
 - Reporte: `reportes/ultimo.html` (filtros por zona, tipo, solo nuevos, piscina…) y `reportes/ultimo.csv`
 - Criterios y fuentes: `config.json`. Favoritos, descartes y notas: `data/marcas.json`
 - Guía de uso con Claude: skill `arriendos-mde` (`~/.claude/skills/arriendos-mde/SKILL.md`)
+
+## Estado (23/10/2026)
+
+- 23/10: `whatsapp.py` deja listas las conversaciones: `python -I whatsapp.py --abrir` genera `reportes/whatsapp.html` y lo abre en Chrome (un chat por número, mensaje de `config.json` → `contacto`, "Abrir chat" en WhatsApp Web). Requiere WhatsApp Web con sesión iniciada en ese Chrome. Probado con `--top 5` sin abrir.
+
+## Estado (22/10/2026)
+
+- 22/10: corrida completa de las 7:00 terminada (14.320 leídos, 2.990 vigentes, ~25 fuentes con inmobiliarias nuevas: wasi, bemsa, escala, puntopropiedad, duquegiraldo, cabal, domus…). Auditoría ok; uribienes y lasvegas pintan la ficha con JS, `auditar.py` ya no los marca como precio distinto. Tarea pasada a pythonw + `--log`.
 
 ## Estado (16/10/2026)
 
@@ -24,13 +32,10 @@ Muestra lo nuevo desde la corrida anterior y lo que bajó de precio. Cada aviso 
 - Prointegral: solo desde su web (fuente `prointegral`). En fincaraiz se descartan sus avisos (`criterios.anunciantes_solo_web_propia`): muestra de 15 por código, 13 ya no existían en su web (sin actualizar desde el 10/06/2026).
 - Auditoría: `python -I auditar.py` (cobertura por fuente, incoherencias, duplicados y 3 avisos por fuente revisados en vivo).
 - Distancia a CC Oviedo: con coordenadas es exacta; sin coordenadas (espaciourbano, santafe, prointegral) se usa la mediana del barrio con ≥ 3 avisos con coordenadas (sale con "≈").
-- 20/10 noche: repo privado github.com/srueda89/habi-mde (README.md = presentación; esta bitácora = ESTADO.md). `data/`, `reportes/` y `config.local.json` van ignorados. La clave de CARTO se movió a `config.local.json`.
+- 20/10 noche: repo privado github.com/srueda89/floor-mde (README.md = presentación; esta bitácora = ESTADO.md). `data/`, `reportes/` y `config.local.json` van ignorados. La clave de CARTO se movió a `config.local.json`.
+- 20/10: el repo es una skill de Claude Code (`SKILL.md` en la raíz, sin rutas personales). `~/.claude/skills/floor-mde` es un junction a esta carpeta; la skill vieja `arriendos-mde` quedó en `~/.claude/skills-respaldo/`.
+- Hecho (verificado en código el 20/10 noche): `config.local.json` se mezcla sobre `config.json` (`cargar_config`, usada también por auditar.py); ciencuadras usa el barrio oficial; chip "ubicación dudosa" con minutos = peor de pin y barrio; zonas nuevas (Belén, Itagüí norte, Centro, Barrio Colombia / Cerro Nutibara) en la caja y en `zona`, Itagüí ya no se excluye.
 - Pendiente:
-  - Mezclar `config.local.json` sobre `config.json` al cargar (arriendos.py, auditar.py, validar_ubicacion.py). Mientras tanto el mapa funciona sin clave.
-  - Zonas nuevas a ≤ 15 min de Oviedo: Belén cercano, Itagüí norte, Centro/La Candelaria, Cerro Nutibara/Barrio Colombia (ver data/area_15min.json). Sacar Itagüí de excluir_municipios.
-  - Ubicación: ciencuadras debe usar el barrio oficial (neighborhood/slug), no neighborhoodUser; fincaraiz con pin que no cuadra → chip "ubicación dudosa" y minutos = peor de pin y barrio.
-  - Tope subido a $4M: falta la corrida completa.
-  - Revisar si los filtros de zona quedaron bien. Lo de espaciourbano y santafe se filtra por barrio, porque no traen coordenadas.
   - Teléfonos: solo metrocuadrado da WhatsApp en el listado; fincaraiz da el nombre y si tiene WhatsApp (el número está dentro del aviso).
   - Ayura: capturar en Chrome la llamada que carga los avisos.
   - Opcional: leer la ficha de detalle de santafe y espaciourbano para sacar admin, amoblado y estrato.

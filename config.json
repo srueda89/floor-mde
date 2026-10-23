@@ -16,22 +16,23 @@
     "descartar_si_dice_no": false,
     "anunciantes_solo_web_propia": {
       "fincaraiz": [
-        "prointegral"
+        "prointegral",
+        "garantia"
       ]
     },
+    "nota_anunciantes_garantia": "20/10: Garantía Inmobiliaria se toma de su web (fuente simi). En fincaraiz, 3 de 3 avisos revisados ya no existían. Bemsa y Uribienes no se agregan (solo 1 de 3 viejos).",
     "nota_anunciantes": "20/10: Prointegral se toma solo de su web (fuente prointegral). En fincaraiz tenía 219 avisos; muestra de 15 por código (code2): 13 ya no existen en su web (última actualización en fincaraiz 10/06/2026) y los 2 vigentes ya salen por la fuente propia.",
     "solo_doble_ambiente": true,
     "requiere_parqueadero": true,
     "max_min_carro": 15,
     "excluir_municipios": [
       "sabaneta",
-      "itagui",
       "la estrella",
       "caldas",
       "bello",
       "rionegro"
     ],
-    "nota_no_negociables": "20/10: doble ambiente (sin apartaestudio/loft/monoambiente), parqueadero confirmado, ≤ 15 min en carro a CC Oviedo (con factor de tráfico; sin ruta calculable se descarta), sin Sabaneta ni otros municipios. Se aplican después de calcular rutas (filtros_finales).",
+    "nota_no_negociables": "20/10: doble ambiente (sin apartaestudio/loft/monoambiente), parqueadero confirmado, ≤ 15 min en carro a CC Oviedo (con factor de tráfico; sin ruta calculable se descarta), sin Sabaneta ni otros municipios (Itagüí sí desde el 20/10: lo filtra el tope de minutos). Se aplican después de calcular rutas (filtros_finales).",
     "nota": "Límites duros: precio_max (con admin), área ≥ area_min_duro (sin dato pasa), sin amoblar y la zona. Todo lo demás solo puntúa (ver preferencias). area_min sigue como filtro en las fuentes que lo piden en la URL (prointegral, houm)."
   },
   "preferencias": {
@@ -144,17 +145,23 @@
     }
   },
   "zona": {
-    "nota": "Caja de coordenadas que cubre El Poblado, Envigado, Guayabal y San Diego. Lo que caiga fuera se descarta (si el aviso trae coordenadas).",
+    "nota": "Caja de coordenadas que cubre El Poblado, Envigado, Guayabal, San Diego y (desde el 20/10) Belén, Itagüí norte, Centro y Barrio Colombia / Cerro Nutibara. Lo que caiga fuera se descarta (si el aviso trae coordenadas); adentro decide el tope de minutos en carro a CC Oviedo.",
+    "nota_caja_20_10": "Ampliada de lat 6.14–6.244 / lon -75.605–-75.54 a lat 6.14–6.26 / lon -75.625–-75.54 para Belén (hasta Rodeo Alto/La Mota, ~-75.615), Itagüí norte (Santa María, Suramérica, Ditaires ~-75.62) y Centro/Prado (~6.258). Referencia: data/area_15min.json.",
     "lat_min": 6.14,
-    "lat_max": 6.244,
-    "lon_min": -75.605,
+    "lat_max": 6.26,
+    "lon_min": -75.625,
     "lon_max": -75.54,
     "zonas_ok": [
       "El Poblado",
       "Envigado",
       "Guayabal",
-      "San Diego"
+      "San Diego",
+      "Belén",
+      "Itagüí",
+      "Centro",
+      "Barrio Colombia / Cerro Nutibara"
     ],
+    "nota_zonas": "20/10 (aprobado por el usuario: todo lo que quede a ≤ 15 min en carro de CC Oviedo). Mapeo barrio → zona (arriendos.py ZONA_POR_BARRIO_MDE): San Diego = San Diego, Las Palmas (barrio), Asomadera. Barrio Colombia / Cerro Nutibara = Barrio Colombia (antes El Poblado), Santa Fe y Campo Amor (antes Guayabal), Villa Carlota, Cerro/Avenida Nutibara, Trinidad, Santa Lucía, Conquistadores, San Joaquín. Belén = Belén*, Fátima, Rosales, Diego Echavarría, Las Playas, Loma de los Bernal, La Hondonada, La Mota, Rodeo Alto, Los Alpes, Granada, La Gloria, El Rincón, Nueva Villa del Aburrá, San Bernardo. Guayabal = Guayabal, Cristo Rey, La Colina, El Rodeo, Tenche, Manzanares. Centro = La Candelaria, Colón, Corazón de Jesús, Perpetuo Socorro, Guayaquil, Calle Nueva, Boston, Prado, Bomboná, San Benito, Estación Villa. Itagüí y Envigado = el municipio entero. Alto de las Palmas / Vía Las Palmas = El Poblado.",
     "barrios_ok": [
       "poblado",
       "alejandria",
@@ -219,7 +226,39 @@
       "villagrande",
       "la paz",
       "las antillas",
-      "el esmeraldal"
+      "el esmeraldal",
+      "itagui",
+      "belen",
+      "fatima",
+      "rosales",
+      "diego echavarria",
+      "las playas",
+      "los bernal",
+      "hondonada",
+      "la mota",
+      "rodeo alto",
+      "los alpes",
+      "granada",
+      "la gloria",
+      "candelaria",
+      "colon",
+      "corazon de jesus",
+      "perpetuo socorro",
+      "guayaquil",
+      "calle nueva",
+      "boston",
+      "prado",
+      "bombona",
+      "san benito",
+      "estacion villa",
+      "santa fe",
+      "villa carlota",
+      "nutibara",
+      "santa lucia",
+      "conquistadores",
+      "san joaquin",
+      "tenche",
+      "asomadera"
     ],
     "nota_barrios": "Si el aviso no trae coordenadas y su zona no es una de zonas_ok, el barrio tiene que contener alguno de barrios_ok."
   },
@@ -230,8 +269,21 @@
         "El Poblado": "el-poblado/suroriente/medellin",
         "Envigado": "envigado/antioquia",
         "Guayabal": "guayabal/medellin",
-        "San Diego": "san-diego/centro/medellin"
+        "San Diego": "san-diego/centro/medellin",
+        "Belén": "belen/medellin",
+        "Itagüí": "itagui/antioquia",
+        "Centro": [
+          "boston/centro/medellin",
+          "colon/centro/medellin",
+          "prado/centro/medellin"
+        ],
+        "Barrio Colombia / Cerro Nutibara": [
+          "colombia/el-poblado/medellin",
+          "cerro-nutibara/medellin",
+          "santa-fe/guayabal/medellin"
+        ]
       },
+      "nota_zonas_20_10": "Slugs verificados con una petición c/u (barrios que devuelve): belen/medellin 757 (Loma de los Bernal, Belén, Los Alpes), itagui/antioquia 806 (Suramérica, Ditaires), boston/centro 102, colon/centro 26 (La Candelaria), prado/centro 44, colombia/el-poblado 23, cerro-nutibara 18 (Conquistadores, Fátima), santa-fe/guayabal 24. NO sirven: la-candelaria/medellin y centro/medellin (mezclan Robledo, Poblado…), barrio-colombia/medellin (Barranquilla). Una zona puede ser lista de rutas.",
       "tipos": {
         "apartamento": "apartamentos",
         "apartaestudio": "apartaestudios",
@@ -244,8 +296,16 @@
         "El Poblado": "medellin/el-poblado",
         "Envigado": "envigado",
         "Guayabal": "medellin/guayabal",
-        "San Diego": "medellin/san-diego"
+        "San Diego": "medellin/san-diego",
+        "Belén": "medellin/belen",
+        "Itagüí": "itagui",
+        "Centro": [
+          "medellin/la-candelaria",
+          "medellin/centro"
+        ],
+        "Barrio Colombia / Cerro Nutibara": "medellin/barrio-colombia"
       },
+      "nota_zonas_20_10": "Verificado: medellin/belen 663, itagui 438, medellin/la-candelaria 36 (La Candelaria, Boston), medellin/centro 36 (Centro, Bomboná, Prado Centro), medellin/barrio-colombia 2.",
       "tipos": {
         "apartamento": "apartamentos",
         "apartaestudio": "apartaestudios",
@@ -259,8 +319,11 @@
         "El Poblado": "medellin/el-poblado",
         "Envigado": "envigado",
         "Guayabal": "medellin/guayabal",
-        "San Diego": "medellin/la-candelaria"
+        "San Diego": "medellin/la-candelaria",
+        "Belén": "medellin/belen",
+        "Itagüí": "itagui"
       },
+      "nota_zonas_20_10": "Verificado: medellin/belen 1251 e itagui 785 apartamentos en el rango (muchas consultas al partir el precio de a 20). Centro ya entra por medellin/la-candelaria (etiquetado San Diego) y Barrio Colombia / Santa Fe por el-poblado y guayabal.",
       "tipos": {
         "apartamento": "apartamento",
         "apartaestudio": "apartaestudio",
@@ -282,8 +345,20 @@
         },
         "Envigado": {
           "city": "envigado"
+        },
+        "Belén": {
+          "city": "medellin",
+          "zone": "belen"
+        },
+        "Itagüí": {
+          "city": "itagui"
+        },
+        "Centro": {
+          "city": "medellin",
+          "zone": "centro"
         }
       },
+      "nota_zonas_20_10": "Verificado: zone=belen 64, city=itagui 70, zone=centro 41 (Boston, Las Palmas, Bomboná). zone=la-candelaria da 0.",
       "tipos": {
         "apartamento": "apartamento",
         "apartaestudio": "apartaestudio",
@@ -292,7 +367,7 @@
     },
     "espaciourbano": {
       "activa": true,
-      "nota": "HTML por barrio, más nuevo primero, sin filtro de precio. Después de la primera corrida corta en cuanto una página es toda conocida.",
+      "nota": "HTML por barrio, más nuevo primero, sin filtro de precio. Después de la primera corrida corta en cuanto una página es toda conocida. 20/10: nombres de barrio tomados de su lista (resumen_ciudad_arriendos.asp; 'Belén ' lleva espacio al final); Itagüí es pCiudad 10002 (nCiudad 'Itagüi'). Barrio Colombia, Santa Fé, Campo Amor y Trinidad pasaron a su zona nueva.",
       "consultas": {
         "El Poblado": {
           "pCiudad": 10000,
@@ -343,7 +418,8 @@
             "San Diego",
             "Barrio Las Palmas",
             "las palmas",
-            "Barrio Colombia"
+            "Asomadera 2",
+            "Asomadera 3"
           ]
         },
         "Guayabal": {
@@ -353,11 +429,55 @@
             "Guayabal",
             "La Colina",
             "Cristorey",
-            "Campo Amor",
-            "Santa Fé",
-            "Trinidad",
             "El Rodeo"
           ]
+        },
+        "Barrio Colombia / Cerro Nutibara": {
+          "pCiudad": 10000,
+          "nCiudad": "Medellin",
+          "barrios": [
+            "Barrio Colombia",
+            "Santa Fé",
+            "Campo Amor",
+            "Trinidad",
+            "Avenida Nutibara",
+            "Conquistadores",
+            "San Joaquín",
+            "Santa Lucía"
+          ]
+        },
+        "Belén": {
+          "pCiudad": 10000,
+          "nCiudad": "Medellin",
+          "barrios": [
+            "Belén ",
+            "Belen Parque",
+            "Belén Las Playas",
+            "Belen Granada",
+            "Fatima",
+            "Rosales",
+            "Diego Echavarria",
+            "Loma de Los Bernal",
+            "La Hondonada",
+            "La Mota",
+            "Rodeo Alto",
+            "Los Alpes"
+          ]
+        },
+        "Centro": {
+          "pCiudad": 10000,
+          "nCiudad": "Medellin",
+          "barrios": [
+            "La Candelaria",
+            "Centro",
+            "Boston",
+            "Prado",
+            "Bombona"
+          ]
+        },
+        "Itagüí": {
+          "pCiudad": 10002,
+          "nCiudad": "Itagüi"
         },
         "Envigado": {
           "pCiudad": 10001,
@@ -379,13 +499,48 @@
         "San Diego",
         "San Diego Poblado",
         "Envigado",
-        "Guayabal"
+        "Guayabal",
+        "Belen",
+        "Fatima",
+        "Rosales",
+        "La Mota",
+        "Itagui",
+        "Simon Bolivar",
+        "Centro",
+        "Boston",
+        "Prado",
+        "Las Palmas",
+        "Barrio Colombia",
+        "Barrio Santa Fe",
+        "Barrio Trinidad",
+        "Campo Amor",
+        "Cristo Rey",
+        "Conquistadores",
+        "San Joaquin"
       ],
+      "nota_sectores_20_10": "Sectores tomados del selector de su página. 'Simon Bolivar' puede ser el de Itagüí o el de Medellín (La América); el tope de minutos decide.",
       "zona_por_sector": {
         "San Diego": "San Diego",
+        "Las Palmas": "San Diego",
         "Poblado": "El Poblado",
         "Envigado": "Envigado",
-        "Guayabal": "Guayabal"
+        "Itagui": "Itagüí",
+        "Simon Bolivar": "Itagüí",
+        "Barrio Colombia": "Barrio Colombia / Cerro Nutibara",
+        "Santa Fe": "Barrio Colombia / Cerro Nutibara",
+        "Trinidad": "Barrio Colombia / Cerro Nutibara",
+        "Campo Amor": "Barrio Colombia / Cerro Nutibara",
+        "Conquistadores": "Barrio Colombia / Cerro Nutibara",
+        "San Joaquin": "Barrio Colombia / Cerro Nutibara",
+        "Cristo Rey": "Guayabal",
+        "Guayabal": "Guayabal",
+        "Belen": "Belén",
+        "Fatima": "Belén",
+        "Rosales": "Belén",
+        "La Mota": "Belén",
+        "Centro": "Centro",
+        "Boston": "Centro",
+        "Prado": "Centro"
       },
       "tipos": {
         "apartamento": "Apartamento",
@@ -395,10 +550,29 @@
     },
     "prointegral": {
       "activa": true,
-      "nota": "API JSON. Poco inventario en el rango (sobre todo Poblado caro). Sin coordenadas casi siempre.",
-      "municipios": {
-        "Medellín": 1,
-        "Envigado": 47
+      "nota": "API JSON (plataforma de Prointegral, también la usa Cabal). Poco inventario en el rango (sobre todo Poblado caro). Sin coordenadas casi siempre. Un 404 de la API es 'sin resultados' (así responde Cabal en Envigado: el id 47 es el correcto según /api/municipalities). Ids: prointegral:… y cabal:….",
+      "inmobiliarias": {
+        "prointegral": {
+          "contacto": "Prointegral",
+          "web": "https://www.prointegral.com",
+          "api": "https://admin.prointegral.com",
+          "municipios": {
+            "Medellín": 1,
+            "Envigado": 47,
+            "Itagüí": 59
+          }
+        },
+        "cabal": {
+          "contacto": "Cabal Inmobiliaria",
+          "web": "https://cabalinmobiliaria.com",
+          "api": "https://admin.cabalinmobiliaria.com",
+          "whatsapp": "573176350447",
+          "municipios": {
+            "Medellín": 1,
+            "Envigado": 47,
+            "Itagüí": 59
+          }
+        }
       },
       "tipos": {
         "apartamento": 1,
@@ -411,7 +585,8 @@
       "nota": "API JSON, inventario chico. Trae todo y se filtra acá.",
       "comunas": [
         "Medellin",
-        "Envigado"
+        "Envigado",
+        "Itagui"
       ]
     },
     "arrendamientosenvigado": {
@@ -420,7 +595,8 @@
       "base": "https://arrendamientosenvigadosa.com.co",
       "municipios": [
         "envigado",
-        "medellin"
+        "medellin",
+        "itagui"
       ],
       "contacto": "Arrendamientos Envigado",
       "whatsapp": "573166333336",
@@ -435,11 +611,15 @@
         "inmobiliariapoblasur.com": "Poblasur",
         "inmobiliariaproteger.com": "Proteger",
         "lemontinmobiliaria.com": "Lemont",
-        "proventoinmobiliaria.com": "Provento"
+        "proventoinmobiliaria.com": "Provento",
+        "giraldoposada.com": "Giraldo Posada",
+        "jysraices.com": "J y S Raíces"
       },
+      "nota_dominios": "20/10: Giraldo Posada usa -arriendo- en las URLs de ficha (el resto -alquiler-); algunas fichas no traen barrio en la URL (apartamento-alquiler-envigado/…).",
       "municipios": [
         "medellin",
-        "envigado"
+        "envigado",
+        "itagui"
       ],
       "tipos": {
         "apartamento": ["apartamento", 2],
@@ -449,19 +629,126 @@
       "max_paginas": 20,
       "max_fichas_por_corrida": 150
     },
-    "abaco": {
+    "simi": {
       "activa": true,
-      "nota": "Ábaco Arrendamientos (SIMI). Listado HTML; Medellín sin filtros en la URL (se filtra acá). Sin coordenadas ni admin. Ficha (garajes, comodidades, asesor con WhatsApp) una vez por inmueble en data/cache_abaco.json.",
-      "consultas": {
-        "Envigado": "/inmuebles/Arriendo/clases_Apartamento_Casa/municipios_Envigado/precio_0_{precio_max}/",
-        "Medellín": "/inmuebles/Arriendo/municipios_Medell%C3%ADn"
+      "nota": "Inmobiliarias sobre SIMI. Dos plantillas de listado ('listing-item' en Ábaco/Colonia, 'property_item' en Garantía). Ficha (garajes, estrato, comodidades, asesor con WhatsApp) una vez por inmueble en data/cache_<prefijo>.json. Sin coordenadas ni admin. Ids abaco:…, garantia:…, colonia:…, coloniaco:… (antes era la fuente 'abaco'; los ids de Ábaco no cambian).",
+      "inmobiliarias": {
+        "abaco": {
+          "nombre": "Ábaco Arrendamientos",
+          "base": "https://www.abacoarrendamientos.com",
+          "whatsapp": "573183540430",
+          "telefono": "6044443342",
+          "consultas": {
+            "Envigado": "/inmuebles/Arriendo/clases_Apartamento_Casa/municipios_Envigado/precio_0_{precio_max}/",
+            "Medellín": "/inmuebles/Arriendo/municipios_Medell%C3%ADn",
+            "Itagüí": "/inmuebles/Arriendo/clases_Apartamento_Casa/municipios_Itag%C3%BC%C3%AD/precio_0_{precio_max}/"
+          }
+        },
+        "garantia": {
+          "nombre": "Garantía Inmobiliaria",
+          "base": "https://www.garantiainmobiliaria.com.co",
+          "nota": "Una clase y un municipio por consulta (combinarlos no funciona). 'Medellin' sin tilde. 16 por página; las páginas siguientes son …/2, …/3.",
+          "consultas": {
+            "Envigado apto": "/inmuebles/Arriendo/clases_Apartamento/municipios_Envigado/precio_0_{precio_max}/",
+            "Envigado casa": "/inmuebles/Arriendo/clases_Casa/municipios_Envigado/precio_0_{precio_max}/",
+            "Medellín apto": "/inmuebles/Arriendo/clases_Apartamento/municipios_Medellin/precio_0_{precio_max}/",
+            "Medellín casa": "/inmuebles/Arriendo/clases_Casa/municipios_Medellin/precio_0_{precio_max}/",
+            "Itagüí apto": "/inmuebles/Arriendo/clases_Apartamento/municipios_Itagui/precio_0_{precio_max}/"
+          }
+        },
+        "colonia": {
+          "nombre": "Colonia Inmobiliaria",
+          "base": "https://www.coloniainmobiliaria.com",
+          "consultas": {
+            "todo": "/inmuebles/Arriendo/"
+          }
+        },
+        "coloniaco": {
+          "nombre": "Colonia Inmobiliaria",
+          "base": "https://www.coloniainmobiliaria.com.co",
+          "consultas": {
+            "todo": "/inmuebles/Arriendo/"
+          }
+        }
       },
       "municipios": [
         "envigado",
-        "medellin"
+        "medellin",
+        "itagui",
+        "belen"
       ],
-      "whatsapp": "573183540430",
-      "telefono": "6044443342",
+      "nota_municipios": "Colonia (.com.co) pone 'Belen' como municipio.",
+      "max_paginas": 20,
+      "max_fichas_por_corrida": 120
+    },
+    "spa_domus": {
+      "activa": true,
+      "nota": "Webs de Domus con la misma API JSON pública (/api/properties): canon, admin, estrato, coordenadas y descripción en el listado, sin fichas. robots.txt solo cierra /inmuebles/…; la API no. WhatsApp: el celular que venga en la descripción o el de la web.",
+      "inmobiliarias": {
+        "uribienes.com": {
+          "nombre": "Uribienes",
+          "prefijo": "uribienes",
+          "whatsapp": "573103617777"
+        },
+        "arrendamientoslasvegas.com": {
+          "nombre": "Arrendamientos Las Vegas",
+          "prefijo": "lasvegas",
+          "whatsapp": "573009108777"
+        }
+      },
+      "ciudades": {
+        "Medellín": 5001,
+        "Envigado": 5266,
+        "Itagüí": 5360
+      },
+      "max_paginas": 30
+    },
+    "bemsa": {
+      "activa": true,
+      "nota": "Bemsa (HTML propio). Listado con tope de precio, 12 por página. Ficha (estrato, admin, comodidades, asesor) una vez por inmueble en data/cache_bemsa.json. Sin coordenadas.",
+      "ciudades": {
+        "Medellín": 25974,
+        "Envigado": 25999,
+        "Itagüí": 26001
+      },
+      "tipos": {
+        "apartamento": 1,
+        "casa": 2
+      },
+      "telefono": "6044445433",
+      "max_paginas": 20,
+      "max_fichas_por_corrida": 120
+    },
+    "duquegiraldo": {
+      "activa": true,
+      "nota": "Duque Giraldo (HTML propio). Listado con tope de precio; la tarjeta trae área, alcobas, baños y garajes. Ficha (estrato, barrio, descripción) una vez por inmueble en data/cache_duquegiraldo.json. NO usar su sitemap (viejo).",
+      "ciudades": {
+        "Medellín": 29,
+        "Envigado": 4,
+        "Itagüí": 8
+      },
+      "clases": {
+        "apartamento": "Apartamento",
+        "casa": "Casa"
+      },
+      "whatsapp": "573104258077",
+      "max_paginas": 20,
+      "max_fichas_por_corrida": 120
+    },
+    "escala": {
+      "activa": true,
+      "nota": "Escala Inmobiliaria (API JSON propia, /api/v2). Ciudades según /api/v2/catalogos: Medellín 496, Envigado 291, Itagüí 389. La API no filtra precio (se filtra acá). El listado ya trae estrato, admin y coordenadas; la ficha (asesor, características) una vez por inmueble en data/cache_escala.json.",
+      "ciudades": {
+        "Medellín": 496,
+        "Envigado": 291,
+        "Itagüí": 389
+      },
+      "tipos": {
+        "apartamento": 2,
+        "apartaestudio": 14,
+        "casa": 1
+      },
+      "whatsapp": "573009122101",
       "max_paginas": 20,
       "max_fichas_por_corrida": 120
     },
@@ -474,10 +761,13 @@
         "Envigado": "envigado",
         "El Poblado": "medellin/suroriente",
         "Guayabal": "medellin/suroccidente",
-        "San Diego": "medellin/centro"
+        "San Diego": "medellin/centro",
+        "Itagüí": "itagui"
       },
       "area_min": 40,
-      "max_paginas": 40
+      "max_paginas": 25,
+      "cortar_sin_parqueadero": true,
+      "nota_costo": "20/10 prueba con 4M: Envigado 1.668 y Suroriente 2.213 avisos (100+ páginas c/u), Suroccidente 86, Centro 772. Con 40 páginas por consulta fueron ~150 peticiones y 1.686 avisos, 1.321 caían por 'sin parqueadero confirmado' (el listado no trae ese dato). Por eso max_paginas 25 (cobertura parcial: el orden del portal no es por fecha) y se cortan antes los que no nombran parqueadero."
     },
     "descartadas": {
       "mercadolibre": "Muro anti-bots (account-verification) y API con OAuth.",
