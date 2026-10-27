@@ -89,7 +89,10 @@ FEATURES = {
     "unidad cerrada": ["unidad cerrada", "conjunto cerrado", "urbanizacion cerrada", "enconjuntocerrado",
                        "unidad residencial cerrada"],
     "piso alto": ["piso alto", "pisos altos", "excelente vista", "vista panoramica", "vista a la ciudad"],
-    "remodelado": ["remodelad", "para estrenar", "a estrenar", "moderno", "acabados de lujo", "acabados modernos"],
+    "remodelado": ["remodelad", "remodelacion", "renovad", "renovacion", "actualizad", "modernizad", "moderno", "moderna",
+                   "modernos", "modernas", "para estrenar", "a estrenar", "estrenar", "recien construid", "obra nueva",
+                   "construccion nueva", "apartamento nuevo", "edificio nuevo", "como nuevo", "acabados de lujo",
+                   "acabados modernos", "acabados de primera", "acabados de alta", "diseno moderno", "diseno contemporaneo"],
     "tranquilo": ["tranquil", "silencios", "sector residencial", "zona residencial"],
     "sobre vía principal": ["sobre via principal", "sobre la avenida", "sobre avenida"],
     "corto plazo": ["corto plazo", "contrato flexible", "por meses", "minimo 3 meses", "3 meses", "tres meses",
@@ -1707,6 +1710,8 @@ def puntaje(r, cfg):
             s += w["en_carro"] if r["min_carro"] <= rt.get("carro_max_min", 15) else w["lejos"]
     elif d is not None:
         s += w["a_pie"] if d <= ref["a_pie_km"] else w["en_carro"] if d <= ref["carro_km"] else w["lejos"]
+    if d is not None and d <= ref.get("cercania_km", 0):
+        s += w.get("cercania_especial", 0)  # cercanía especial: ≤ cercania_km en línea recta a la referencia
     if r["zona"] in pr.get("zonas_preferidas", []):
         s += w["zona_preferida"]
     if "piso alto" not in f and (r.get("piso") or 0) >= pr.get("piso_alto_desde", 99):
@@ -1818,6 +1823,10 @@ def regenerar(abrir=False):
     u = cargar(os.path.join(DATA, "ultimo.json"), None)
     previos = cargar(os.path.join(DATA, "vistos.json"), {"avisos": {}})["avisos"]
     vs = [registro(**r) for r in u["vigentes"]]
+    for r in vs:  # palabras de "moderno/remodelado" ampliadas: reaplicarlas al texto ya guardado
+        if "remodelado" not in r["features"] and "remodelado" in detectar_features(
+                " ".join([r["titulo"], r.get("resumen") or "", r.get("descripcion") or ""])):
+            r["features"].append("remodelado")
     desc0 = {}
     for r in list(vs):
         m = evaluar(r, cfg)

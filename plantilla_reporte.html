@@ -203,7 +203,7 @@ main{max-width:1280px;margin:0 auto;padding:16px;display:grid;grid-template-colu
     <h3>Trato y contacto</h3>
     <label class="fld">Administración <select id="sAdmin"><option value="">Cualquiera</option><option value="si">Informada</option><option value="no">Sin dato</option></select></label>
     <label class="fld">Contacto <select id="sContacto"><option value="">Cualquiera</option><option value="wa">Con WhatsApp</option><option value="wad">WhatsApp del aviso (no general)</option><option value="tel">WhatsApp o teléfono</option></select></label>
-    <label class="fld">Ubicación <select id="sUbic"><option value="">Cualquiera</option><option value="pie">A pie de la referencia</option><option value="carro">≤ 15 min en carro</option><option value="pref">Solo zonas preferidas</option><option value="vig">Zonas vigiladas (Meseta, Asomadera…)</option></select></label>
+    <label class="fld">Ubicación <select id="sUbic"><option value="">Cualquiera</option><option value="cerca2">Cercanía especial (≤ 2 km)</option><option value="pie">A pie de la referencia</option><option value="carro">≤ 15 min en carro</option><option value="pref">Solo zonas preferidas</option><option value="vig">Zonas vigiladas (Meseta, Asomadera…)</option></select></label>
     <label class="fld chk"><input type="checkbox" id="cVia"> Ocultar "sobre vía principal"</label>
   </div>
   <div class="sec wide">
@@ -226,6 +226,7 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;
 const TOP = new Set(['zona vigilada', 'unidad cerrada', 'lavadora', 'nevera', 'parqueadero', 'ascensor', 'piso alto', 'tranquilo', 'remodelado']);
 
 const RT = () => (META.preferencias || {}).rutas || {};
+const esCerca2 = d => d.dist_km != null && d.dist_km <= (REF.cercania_km || 2);
 const esPie = d => d.min_pie != null ? d.min_pie <= (RT().pie_max_min || 20) : d.dist_km != null && d.dist_km <= REF.a_pie_km;
 const esCarro = d => d.min_carro != null ? d.min_carro <= (RT().carro_max_min || 15) : d.dist_km != null && d.dist_km <= REF.carro_km;
 function distTxt(d) {
@@ -320,7 +321,7 @@ opts('#sZona', uniq('zona')); opts('#sTipo', uniq('tipo')); opts('#sFuente', uni
 const FEATS = ['unidad cerrada', 'nevera', 'lavadora', 'parqueadero', 'ascensor', 'piso alto', 'tranquilo', 'remodelado', 'amoblado (negociable)', 'mascotas', 'corto plazo',
   'piscina', 'gimnasio', 'balcón', 'ascensor', 'portería 24h', 'servicios incluidos', 'zona de ropas', 'agua caliente', 'gas', 'aire acondicionado'];
 const cuenta = f => DATOS.filter(d => d.features.includes(f)).length;
-$('#feats').innerHTML = FEATS.filter(cuenta).map(f => `<label class="tog"><input type="checkbox" value="${esc(f)}"><span>${esc(f)} <i>${cuenta(f)}</i></span></label>`).join('');
+$('#feats').innerHTML = FEATS.filter(cuenta).map(f => `<label class="tog"><input type="checkbox" value="${esc(f)}"><span>${esc(f === 'remodelado' ? 'moderno / remodelado' : f)} <i>${cuenta(f)}</i></span></label>`).join('');
 
 // ---- rangos: dos sliders (mín y máx) con los límites de los datos
 const FMT = { pesos: fmt, m2: v => `${Math.round(v)} m²`, km: v => `${(+v).toFixed(1)} km`, pts: v => `${v} pts` };
@@ -386,7 +387,7 @@ function render() {
     && (!val('#sContacto') || (val('#sContacto') === 'wad' ? waNum(d.whatsapp) && d.wa_origen !== 'inmobiliaria'
       : waNum(d.whatsapp) || (val('#sContacto') === 'tel' && d.telefono)))
     && (!ubic || (ubic === 'vig' ? !!d.vigilada : ubic === 'pref' ? (P.zonas_preferidas || []).includes(d.zona)
-      : ubic === 'pie' ? esPie(d) : esCarro(d)))
+      : ubic === 'cerca2' ? esCerca2(d) : ubic === 'pie' ? esPie(d) : esCarro(d)))
     && (!$('#cVia').checked || !d.features.includes('sobre vía principal'))
     && feats.every(f => d.features.includes(f))
     && (!q || [d.barrio, d.zona, d.titulo, d.direccion, d.contacto, d.resumen].join(' ').toLowerCase().includes(q)));
@@ -435,7 +436,7 @@ function card(d) {
       ${distTxt(d) ? `<div class="specs dist">${esc(distTxt(d))}</div>` : ''}
       ${d.ubic_dudosa ? `<div class="specs dudosa">⚠ Dice ${esc(d.ubic_dudosa.dice)}, pero el pin del mapa queda a ${d.ubic_dudosa.km} km de ese barrio. Confirma la dirección; los minutos usan el peor de los dos puntos${d.min_carro_pin != null && d.min_carro_alt != null ? ` (pin ${d.min_carro_pin} min · barrio ${d.min_carro_alt} min)` : ''}.</div>` : ''}
       ${d.direccion ? `<div class="specs">${esc(d.direccion)}</div>` : ''}
-      <div class="chips">${d.features.map(f => `<span class="chip ${TOP.has(f) ? 'top' : ''}">${esc(f)}</span>`).join('')}${OBLIG.filter(f => !d.features.includes(f)).map(f => `<span class="chip falta">${esc(f)} ?</span>`).join('')}</div>
+      <div class="chips">${esCerca2(d) ? `<span class="chip top">≤ ${REF.cercania_km || 2} km</span>` : ''}${d.features.map(f => `<span class="chip ${TOP.has(f) ? 'top' : ''}">${esc(f)}</span>`).join('')}${OBLIG.filter(f => !d.features.includes(f)).map(f => `<span class="chip falta">${esc(f)} ?</span>`).join('')}</div>
       ${d.nota ? `<div class="nota">${esc(d.nota)}</div>` : ''}
       ${estimacion(d) ? `<div class="specs est">${esc(estimacion(d))}</div>` : ''}
       ${d.resumen ? `<details class="desc"><summary>Descripción</summary>${esc(d.resumen)}</details>` : ''}

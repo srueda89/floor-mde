@@ -45,6 +45,7 @@
       "lat": 6.1992,
       "lon": -75.575,
       "a_pie_km": 1.2,
+      "cercania_km": 2,
       "carro_km": 5
     },
     "rutas": {
@@ -78,6 +79,7 @@
       "en_carro": 1.5,
       "lejos": -1,
       "zona_preferida": 1.5,
+      "cercania_especial": 2,
       "deseable_sin_dato": -0.5,
       "admin_informada": 0.5,
       "features": {
