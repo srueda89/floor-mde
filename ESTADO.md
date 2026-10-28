@@ -10,6 +10,14 @@ Muestra lo nuevo desde la corrida anterior y lo que bajó de precio. Cada aviso 
 - Criterios y fuentes: `config.json`. Favoritos, descartes y notas: `data/marcas.json`
 - Guía de uso con Claude: skill `arriendos-mde` (`~/.claude/skills/arriendos-mde/SKILL.md`)
 
+## Estado (28/10/2026)
+
+- `python -I auditar.py --todos [--min-estrellas N]` revisa en vivo todos los vigentes (un hilo por fuente: cada sitio sigue recibiendo una petición a la vez con `PAUSA`) y guarda `data/validacion.json` {id: fecha, estado ok/caido/dudoso, motivo}. "caido" = 404/410 o el portal dice que ya no está; "dudoso" = abre pero no aparece el precio, o falló la red.
+- El reporte lee `validacion.json`: chip "✓ vivo dd/mm", "✗ ya no está" o "? revisar"; filtro Validación (por defecto oculta los caídos); contadores arriba.
+- UX del reporte: atajos rápidos (★★★★+, nuevos de hoy, bajaron, WhatsApp del aviso, a pie, favoritos), panel de filtros cerrado al abrir, tarjetas por páginas de 48 con carga al hacer scroll (antes pintaba ~3.000 de una), búsqueda con pausa y atajo `/` (Esc limpia), fuentes plegadas en "Avisos leídos por fuente", foto enlaza al aviso, badge ★ sigue al seguimiento del navegador, botón ↑ Arriba. Respaldo de la plantilla anterior: `data/plantilla_reporte.html.bak-2026-10-28`.
+- Facebook Marketplace: no se integra. Sin API pública para listados, exige sesión iniciada y sus términos prohíben el scraping; choca con las reglas (nada de login ni bloqueos). Alternativa: pegarle a Claude el link de un aviso de Marketplace para validarlo/anotarlo a mano.
+- Mercado Libre: re-probado 28/10, sigue igual (listado redirige a `account-verification`, la API de búsqueda da 403 sin OAuth).
+
 ## Estado (23/10/2026)
 
 - 23/10: `whatsapp.py` deja listas las conversaciones: `python -I whatsapp.py --abrir` genera `reportes/whatsapp.html` y lo abre en Chrome (un chat por número, mensaje de `config.json` → `contacto`, "Abrir chat" en WhatsApp Web). Requiere WhatsApp Web con sesión iniciada en ese Chrome. Probado con `--top 5` sin abrir.
@@ -37,6 +45,17 @@ Muestra lo nuevo desde la corrida anterior y lo que bajó de precio. Cada aviso 
 - 20/10 noche: repo privado github.com/srueda89/floor-mde (README.md = presentación; esta bitácora = ESTADO.md). `data/`, `reportes/` y `config.local.json` van ignorados. La clave de CARTO se movió a `config.local.json`.
 - 20/10: el repo es una skill de Claude Code (`SKILL.md` en la raíz, sin rutas personales). `~/.claude/skills/floor-mde` es un junction a esta carpeta; la skill vieja `arriendos-mde` quedó en `~/.claude/skills-respaldo/`.
 - Hecho (verificado en código el 20/10 noche): `config.local.json` se mezcla sobre `config.json` (`cargar_config`, usada también por auditar.py); ciencuadras usa el barrio oficial; chip "ubicación dudosa" con minutos = peor de pin y barrio; zonas nuevas (Belén, Itagüí norte, Centro, Barrio Colombia / Cerro Nutibara) en la caja y en `zona`, Itagüí ya no se excluye.
+- 28/10: filtro final validado en vivo (top 70 + 45 nuevos, 109 fichas) → `reportes/filtro-final.html` (Top 15, Nuevos, Descartados en la revisión). Scripts y resultado en `data/filtro-final-2026-10-28/`. De 109: 4 retirados, 2 en La Estrella, 16 con parqueadero común/ninguno, 13 sin parqueadero confirmado, 1 precio de relleno, 4 duplicados entre portales. 23 pasaron a `descartados` y el resto quedó con nota en `marcas.json` (respaldo `marcas.json.bak-2026-10-28`).
+- 28/10 tarde: nueva pestaña "A menos de 2 km" (15, con 40 fichas más validadas en vivo) y botón de WhatsApp por aviso con el pedido de cotización ya escrito (wa.me). De 42 avisos, 37 tienen un número revisado en Chrome, sacado del aviso (metrocuadrado, ciencuadras, espaciourbano) o de la web oficial de la inmobiliaria. Los 5 restantes (EME, G.Actual, un particular y Bemsa, que solo da fijo) tienen un botón que abre el aviso.
+- 28/10: pestaña "Opción: más peso a la cercanía" (+0,5 por minuto en carro bajo 15, sin tocar config.json). `ciencuadras:3906178` (San Diego, 2,1M) a favoritos y al Top 15: el pin del portal lo ponía en El Poblado. `reportes/ultimo.html` y `reportes/filtro-final.html` van en el repo con `git add -f` (`reportes/` sigue ignorado).
+- Hallazgos del 28/10 (sin corregir en el código):
+  - `filtros_finales`: "parqueadero" en features pasa aunque el texto diga "parqueadero(s) común/comunes/comunal". Debería exigir privado/propio/cubierto/sencillo/garaje o `parqueaderos` ≥ 1 y descartar común.
+  - `filtros_finales`: el municipio excluido no se busca en la descripción ("apartamento en La Estrella" con barrio "Itagüí"/"Toledo" pasa).
+  - fincaraiz: un aviso retirado redirige a `/arriendo/apartamentos` (canonical sin el id). `auditar.vivo` lo da por bueno si el precio coincide con alguno del listado; revisar el canonical.
+  - metrocuadrado: `garages` a veces es 0 aunque la descripción diga "parqueadero privado"; el barrio del portal no siempre es el real (Cristo Rey vs Rodeo Alto en el texto).
+  - WhatsApp de fincaraiz: la ficha no trae el número (`whatsapp_phone` null; el botón manda un formulario con los datos del usuario). El número que guarda el barrido sale de duplicados unidos (`tambien_en`) y en 4 de 28 era de otra inmobiliaria (p. ej. Escala con el número de Alnago, IRD con el de Punto Alto). Además `tambien_en` une avisos que no son el mismo (194450183 con 7 avisos, incluido un apartaestudio). Los números oficiales revisados el 28/10 quedaron en `data/filtro-final-2026-10-28/wa.py`, y se podrían pasar a `contacto.directorio`.
+  - `dist_km` usa el pin del portal: 10 de los que salían a menos de 2 km tenían una dirección en otra zona (Rodeo Alto, San Diego, Loma del Indio, Laureles, Itagüí). La lista está en `final.json` → `lejos`.
+  - Duplicados entre fincaraiz y ciencuadras con la misma dirección no se unen (`clave_dup` usa coordenadas/barrio, y el barrio difiere entre portales).
 - Pendiente:
   - Teléfonos: solo metrocuadrado da WhatsApp en el listado; fincaraiz da el nombre y si tiene WhatsApp (el número está dentro del aviso).
   - Ayura: capturar en Chrome la llamada que carga los avisos.

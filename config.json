@@ -772,7 +772,8 @@
       "nota_costo": "20/10 prueba con 4M: Envigado 1.668 y Suroriente 2.213 avisos (100+ páginas c/u), Suroccidente 86, Centro 772. Con 40 páginas por consulta fueron ~150 peticiones y 1.686 avisos, 1.321 caían por 'sin parqueadero confirmado' (el listado no trae ese dato). Por eso max_paginas 25 (cobertura parcial: el orden del portal no es por fecha) y se cortan antes los que no nombran parqueadero."
     },
     "descartadas": {
-      "mercadolibre": "Muro anti-bots (account-verification) y API con OAuth.",
+      "mercadolibre": "Muro anti-bots (account-verification) y API con OAuth. Re-probado 28/10: igual (403).",
+      "facebook_marketplace": "Exige sesión, sin API pública de listados y los términos prohíben scraping. Solo validar a mano links que pegue la persona.",
       "getvico": "Habitaciones amobladas / coliving.",
       "ayura": "Carga avisos desde un servicio embebido (sbx360) no identificado. Revisar a mano en Chrome si hace falta."
     }

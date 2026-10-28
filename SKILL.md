@@ -51,6 +51,8 @@ Todo vive en la carpeta de este `SKILL.md` (en adelante, **la carpeta**). Solo n
 
 **Conversaciones de WhatsApp**: `python -I whatsapp.py --abrir` (acepta `--seguimiento archivo.json`, `--top N`, `--solo-nuevos`). Nunca enviar mensajes por el usuario; solo dejar los chats listos. Lo ya preparado se anota en `data/whatsapp_listos.json` (no se repite sin `--repetir`); los favoritos sin número salen como "Sin WhatsApp". Para marcarlos "Contactado", el usuario importa `reportes/seguimiento-contactados.json` en el reporte (Importar seguimiento).
 
+**Validar todo en vivo** ("valida todos", "barrido"): después de la corrida, `python -I auditar.py --todos` (o `--min-estrellas 3` para ir más rápido) en segundo plano → `data/validacion.json`; luego `python -I arriendos.py --regenerar` para que el reporte marque vivos, caídos y dudosos. Los caídos se ocultan por defecto. Revisar los "dudosos" a mano solo si son buenos candidatos.
+
 **Revisar calidad**: `python -I auditar.py` y `python -I validar_ubicacion.py`. Si una inmobiliaria publica avisos viejos en un portal y tiene web propia que ya es fuente, agregarla en `criterios.anunciantes_solo_web_propia`.
 
 ## Programar la corrida diaria

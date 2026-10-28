@@ -115,6 +115,21 @@ main{max-width:1280px;margin:0 auto;padding:16px;display:grid;grid-template-colu
 .also a{color:var(--muted)}
 .nota{font-size:12px;border-left:3px solid var(--fav);padding-left:8px}
 .empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:40px}
+.fuentes{margin-top:6px;font-size:12px;color:var(--muted)}
+.fuentes summary{cursor:pointer;color:var(--accent)}
+.fuentes .stats{margin-top:8px}
+.fuentes .stat b{font-size:15px}
+.presets{max-width:1280px;margin:0 auto;padding:10px 16px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.presets>i{font-style:normal;color:var(--muted);font-size:12px;margin-right:2px}
+.pre{font:inherit;font-size:12px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:5px 12px;cursor:pointer}
+.pre[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.pre:focus-visible,.btn:focus-visible,.tab:focus-visible,.ico:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ph a{display:block;height:100%}
+.b.ok{background:#15803d} .b.caido{background:#b91c1c} .b.dudoso{background:#a16207}
+.card.caido{opacity:.55}
+.mas{grid-column:1/-1;display:flex;justify-content:center;padding:8px 0 24px}
+#arriba{position:fixed;right:16px;bottom:16px;z-index:3;border-radius:999px;padding:10px 14px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+@media (max-width:700px){.bar .in{gap:6px}.fld.inl select{max-width:150px}#count{flex-basis:100%;margin-left:0}}
 </style>
 </head>
 <body>
@@ -122,11 +137,12 @@ main{max-width:1280px;margin:0 auto;padding:16px;display:grid;grid-template-colu
   <h1>Arriendos MDE</h1>
   <div class="sub" id="sub"></div>
   <div class="stats" id="stats"></div>
+  <details class="fuentes"><summary>Avisos leídos por fuente</summary><div class="stats" id="statsFuente"></div></details>
   <div id="warn"></div>
 </header>
 <div class="bar"><div class="in">
   <button class="btn" id="tgl" aria-expanded="true">Filtros <b id="nAct"></b></button>
-  <input type="search" id="q" placeholder="Buscar barrio, dirección, título…">
+  <input type="search" id="q" placeholder="Buscar barrio, dirección, título…  ( / )" aria-label="Buscar">
   <label class="fld inl">Ordenar
     <select id="orden">
       <optgroup label="Encaje">
@@ -157,6 +173,14 @@ main{max-width:1280px;margin:0 auto;padding:16px;display:grid;grid-template-colu
     <button class="tab" data-vista="comp" role="tab">Comparar ★ <b id="nFav"></b></button>
   </div>
 </div></div>
+<nav class="presets" aria-label="Atajos de filtro"><i>Rápido:</i>
+  <button class="pre" data-pre="top">★★★★ o más</button>
+  <button class="pre" data-pre="hoy">Nuevos de hoy</button>
+  <button class="pre" data-pre="bajo">Bajaron de precio</button>
+  <button class="pre" data-pre="wa">WhatsApp del aviso</button>
+  <button class="pre" data-pre="pie">A pie de la referencia</button>
+  <button class="pre" data-pre="fav">Mis favoritos</button>
+</nav>
 <section class="panel" id="panel">
   <div class="sec">
     <h3>General</h3>
@@ -204,6 +228,8 @@ main{max-width:1280px;margin:0 auto;padding:16px;display:grid;grid-template-colu
     <label class="fld">Administración <select id="sAdmin"><option value="">Cualquiera</option><option value="si">Informada</option><option value="no">Sin dato</option></select></label>
     <label class="fld">Contacto <select id="sContacto"><option value="">Cualquiera</option><option value="wa">Con WhatsApp</option><option value="wad">WhatsApp del aviso (no general)</option><option value="tel">WhatsApp o teléfono</option></select></label>
     <label class="fld">Ubicación <select id="sUbic"><option value="">Cualquiera</option><option value="cerca2">Cercanía especial (≤ 2 km)</option><option value="pie">A pie de la referencia</option><option value="carro">≤ 15 min en carro</option><option value="pref">Solo zonas preferidas</option><option value="vig">Zonas vigiladas (Meseta, Asomadera…)</option></select></label>
+    <label class="fld">Validación <select id="sValid"><option value="">Ocultar los que ya no están</option><option value="todos">Mostrar todos</option>
+      <option value="ok">Solo verificados en vivo</option><option value="dudoso">Con algo raro (revisar)</option><option value="caido">Solo los que ya no están</option></select></label>
     <label class="fld chk"><input type="checkbox" id="cVia"> Ocultar "sobre vía principal"</label>
   </div>
   <div class="sec wide">
@@ -308,8 +334,11 @@ const st = [
   ['down', META.bajas, 'bajaron de precio'],
   ['', META.leidos, 'leídos en total'],
 ];
-for (const [f, n] of Object.entries(META.por_fuente || {})) st.push(['', n, f]);
-$('#stats').innerHTML = st.map(([k, n, l]) => `<div class="stat ${k}"><b>${n ?? 0}</b><span>${esc(l)}</span></div>`).join('');
+const VAL = DATOS.filter(d => d.valid);
+if (VAL.length) st.push(['down', VAL.filter(d => d.valid.estado === 'ok').length, 'verificados en vivo'], ['new', VAL.filter(d => d.valid.estado === 'caido').length, 'ya no están']);
+const statHtml = xs => xs.map(([k, n, l]) => `<div class="stat ${k}"><b>${(n ?? 0).toLocaleString('es-CO')}</b><span>${esc(l)}</span></div>`).join('');
+$('#stats').innerHTML = statHtml(st);
+$('#statsFuente').innerHTML = statHtml(Object.entries(META.por_fuente || {}).sort((a, b) => b[1] - a[1]).map(([f, n]) => ['', n, f]));
 if (META.errores && Object.keys(META.errores).length)
   $('#warn').innerHTML = `<div class="warn">Fuentes con error: ${Object.entries(META.errores).map(([k,v]) => `<b>${esc(k)}</b> (${esc(v)})`).join(' · ')}</div>`;
 
@@ -388,6 +417,7 @@ function render() {
       : waNum(d.whatsapp) || (val('#sContacto') === 'tel' && d.telefono)))
     && (!ubic || (ubic === 'vig' ? !!d.vigilada : ubic === 'pref' ? (P.zonas_preferidas || []).includes(d.zona)
       : ubic === 'cerca2' ? esCerca2(d) : ubic === 'pie' ? esPie(d) : esCarro(d)))
+    && filtroValid(d, val('#sValid'))
     && (!$('#cVia').checked || !d.features.includes('sobre vía principal'))
     && feats.every(f => d.features.includes(f))
     && (!q || [d.barrio, d.zona, d.titulo, d.direccion, d.contacto, d.resumen].join(' ').toLowerCase().includes(q)));
@@ -411,12 +441,12 @@ function render() {
   $('#count').textContent = `${xs.length} de ${DATOS.length}`;
   ULTIMOS = xs;
   $('#nFav').textContent = DATOS.filter(esFav).length || '';
-  if (VISTA === 'tarjetas')
-    $('#grid').innerHTML = xs.length ? xs.map(card).join('') : '<div class="empty">Nada con estos filtros.<br><br><button class="btn reset" data-reset>↺ Reset filtros</button></div>';
+  if (VISTA === 'tarjetas') { MOSTRAR = PAG; pintarTarjetas(); }
   else if (VISTA === 'mapa') pintarMapa(xs);
   else pintarComparador();
   $('#limpiar').disabled = !activos && val('#orden') === DEFAULTS[CAMPOS().indexOf($('#orden'))];
   guardarFiltros();
+  marcarPresets();
 }
 
 function card(d) {
@@ -426,9 +456,9 @@ function card(d) {
     d.area && d.total ? `${fmt(d.total / d.area)}/m²` : null].filter(Boolean).join(' · ');
   const hist = (d.precio_hist || []).length > 1 ? ` · antes ${fmt(d.precio_hist[d.precio_hist.length - 2][1])}` : '';
   const also = (d.tambien_en || []).map(t => `<a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.fuente)}</a>`).join(', ');
-  return `<article class="card ${d.nuevo ? 'nuevo' : ''}">
-    <div class="ph">${d.img ? `<img loading="lazy" src="${esc(d.img)}" alt="">` : ''}
-      <div class="badges">${d.estrellas ? `<span class="b stars" title="${d.estrellas} de 5: qué tan bien encaja con tus preferencias">${'★'.repeat(d.estrellas)}${'☆'.repeat(5 - d.estrellas)}</span>` : ''}${d.nuevo ? '<span class="b nuevo">NUEVO</span>' : ''}${d.bajo ? '<span class="b bajo">BAJÓ</span>' : ''}${d.favorito ? '<span class="b fav">★</span>' : ''}<span class="b">${esc(d.fuente)}</span></div></div>
+  return `<article class="card ${d.nuevo ? 'nuevo' : ''} ${d.valid && d.valid.estado === 'caido' ? 'caido' : ''}">
+    <div class="ph">${d.img ? `<a href="${esc(d.url)}" target="_blank" rel="noopener" tabindex="-1"><img loading="lazy" src="${esc(d.img)}" alt="Foto: ${esc(d.barrio || d.zona)}" onerror="this.remove()"></a>` : ''}
+      <div class="badges">${d.estrellas ? `<span class="b stars" title="${d.estrellas} de 5: qué tan bien encaja con tus preferencias">${'★'.repeat(d.estrellas)}${'☆'.repeat(5 - d.estrellas)}</span>` : ''}${d.nuevo ? '<span class="b nuevo">NUEVO</span>' : ''}${d.bajo ? '<span class="b bajo">BAJÓ</span>' : ''}${esFav(d) ? '<span class="b fav">★</span>' : ''}${validBadge(d)}<span class="b">${esc(d.fuente)}</span></div></div>
     <div class="body">
       <div class="price">${fmt(d.total)} <small>${esc(adm)}${hist}</small></div>
       <div class="where">${esc(d.barrio || d.zona)} <span>· ${esc(d.zona)} · ${esc(d.tipo)}</span></div>
@@ -462,6 +492,16 @@ function segHtml(d) {
     <input data-act="nota" class="nota-in" placeholder="Nota (qué respondió, fecha de entrega…)" value="${esc(s.nota || '')}" aria-label="Nota">
   </div>`;
 }
+function filtroValid(d, v) {
+  const e = d.valid ? d.valid.estado : '';
+  return v === 'todos' || (!v ? e !== 'caido' : e === v);
+}
+function validBadge(d) {
+  if (!d.valid) return '';
+  const e = d.valid.estado, f = String(d.valid.fecha || '').slice(5, 10).split('-').reverse().join('/');
+  const txt = { ok: `✓ vivo ${f}`, caido: '✗ ya no está', dudoso: '? revisar' }[e] || '';
+  return `<span class="b ${e}" title="${esc(`Revisado el ${d.valid.fecha}${d.valid.motivo ? ': ' + d.valid.motivo : ''}`)}">${txt}</span>`;
+}
 function filtroSeg(d, v) {
   const s = seg(d.id), e = s.estado || '';
   if (v === 'x') return esDesc(d);
@@ -474,7 +514,10 @@ document.addEventListener('click', e => {
   if (!b) return;
   const id = b.closest('.seg').dataset.id, d = DATOS.find(x => x.id === id);
   setSeg(id, b.dataset.act === 'fav' ? { fav: !esFav(d) } : { desc: !seg(id).desc });
+  const n = MOSTRAR, y = window.scrollY;
   render();
+  if (VISTA === 'tarjetas' && n > PAG) { MOSTRAR = n; pintarTarjetas(); }
+  window.scrollTo(0, y);
 });
 document.addEventListener('change', e => {
   const el = e.target.closest('.seg [data-act]');
@@ -484,8 +527,25 @@ document.addEventListener('change', e => {
   if (k === 'estado') render();
 });
 
-// ---- vistas: tarjetas, mapa, comparador
+// ---- vistas: tarjetas (por páginas), mapa, comparador
 let VISTA = 'tarjetas', ULTIMOS = [], MAPA = null, CAPA = null;
+const PAG = 48;
+let MOSTRAR = PAG;
+function pintarTarjetas() {
+  const xs = ULTIMOS;
+  if (!xs.length) { $('#grid').innerHTML = '<div class="empty">Nada con estos filtros.<br><br><button class="btn reset" data-reset>↺ Reset filtros</button></div>'; return; }
+  const resto = xs.length - MOSTRAR;
+  $('#grid').innerHTML = xs.slice(0, MOSTRAR).map(card).join('') +
+    (resto > 0 ? `<div class="mas"><button class="btn" id="verMas">Ver ${Math.min(resto, PAG)} más (quedan ${resto})</button></div>` : '');
+  const b = $('#verMas');
+  if (b && 'IntersectionObserver' in window)
+    new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { o.disconnect(); verMas(); } }, { rootMargin: '600px' }).observe(b);
+}
+function verMas() {
+  const y = window.scrollY;
+  MOSTRAR += PAG; pintarTarjetas(); window.scrollTo(0, y);
+}
+document.addEventListener('click', e => { if (e.target.closest('#verMas')) verMas(); });
 function cambiarVista(v) {
   VISTA = v;
   document.querySelectorAll('.tab').forEach(t => { t.classList.toggle('on', t.dataset.vista === v); t.setAttribute('aria-selected', t.dataset.vista === v); });
@@ -559,7 +619,27 @@ $('#importar').addEventListener('change', async e => {
   try { Object.assign(SEG, JSON.parse(await f.text())); localStorage.setItem(SEG_LS, JSON.stringify(SEG)); } catch (err) {}
   render();
 });
-CAMPOS().forEach(el => el.addEventListener(el.type === 'range' || el.type === 'search' ? 'input' : 'change', render));
+let tBusca;
+CAMPOS().forEach(el => el.addEventListener(el.type === 'range' || el.type === 'search' ? 'input' : 'change',
+  el.type === 'search' ? () => { clearTimeout(tBusca); tBusca = setTimeout(render, 200); } : render));
+const PRESETS = {
+  top: ['#sStars', '4'], hoy: ['#sVisto', '0'], bajo: ['#sEstado', 'b'], wa: ['#sContacto', 'wad'], pie: ['#sUbic', 'pie'], fav: ['#sSeg', 'f'],
+};
+function marcarPresets() {
+  document.querySelectorAll('.pre').forEach(b => { const [id, v] = PRESETS[b.dataset.pre]; b.setAttribute('aria-pressed', val(id) === v); });
+}
+document.querySelectorAll('.pre').forEach(b => b.addEventListener('click', () => {
+  const [id, v] = PRESETS[b.dataset.pre];
+  $(id).value = val(id) === v ? '' : v;
+  render();
+}));
+document.addEventListener('keydown', e => {
+  if (e.key === '/' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); $('#q').focus(); }
+  if (e.key === 'Escape' && document.activeElement === $('#q')) { $('#q').value = ''; render(); $('#q').blur(); }
+});
+document.body.insertAdjacentHTML('beforeend', '<button class="btn" id="arriba" hidden aria-label="Volver arriba">↑ Arriba</button>');
+$('#arriba').addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+addEventListener('scroll', () => { $('#arriba').hidden = scrollY < 900; }, { passive: true });
 function resetFiltros() {
   CAMPOS().forEach((i, n) => i.type === 'checkbox' ? i.checked = DEFAULTS[n] : i.value = DEFAULTS[n]);
   try { localStorage.removeItem(LS); } catch (e) {}
@@ -572,7 +652,7 @@ $('#tgl').addEventListener('click', () => {
   const abierto = $('#panel').classList.toggle('cerrado') === false;
   $('#tgl').setAttribute('aria-expanded', abierto);
 });
-if (window.matchMedia('(max-width: 700px)').matches) $('#panel').classList.add('cerrado');
+$("#panel").classList.add("cerrado"); $("#tgl").setAttribute("aria-expanded", false);  // cerrado al abrir: los atajos cubren lo común
 cargarFiltros();
 render();
 </script>

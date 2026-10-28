@@ -3,6 +3,8 @@
 Uso:
     python -I auditar.py              # coherencia + 3 avisos por fuente en vivo
     python -I auditar.py --vivo 0     # solo coherencia
+    python -I auditar.py --todos      # revisa en vivo TODOS los vigentes (un hilo por fuente) → data/validacion.json
+    python -I auditar.py --todos --min-estrellas 3   # solo los de 3★ o más
 """
 import argparse
 import collections
@@ -11,6 +13,9 @@ import os
 import random
 import re
 import sys
+import threading
+import time
+import urllib.error
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # con -I no se agrega solo
 import arriendos as a  # noqa: E402
@@ -77,14 +82,70 @@ def vivo(r):
     return None
 
 
+def estado_vivo(r):
+    """ok / caido (el portal lo bajó) / dudoso (abre pero algo no cuadra, o falló la red)."""
+    try:
+        res = vivo(r)
+    except Exception as e:
+        res = f"error ({type(e).__name__})"
+    if res is None:
+        return "ok", ""
+    if "ya no está disponible" in res or re.search(r"HTTP Error (404|410)", res):
+        return "caido", res
+    return "dudoso", res
+
+
+def validar_todos(vs, min_estrellas=0):
+    """Revisa cada aviso contra el portal. Un hilo por fuente: cada sitio sigue recibiendo una petición a la vez."""
+    ruta = os.path.join(a.DATA, "validacion.json")
+    previo = a.cargar(ruta, {})
+    hoy = time.strftime("%Y-%m-%d %H:%M")
+    objetivo = [r for r in vs if (r.get("estrellas") or 0) >= min_estrellas]
+    por_fuente = collections.defaultdict(list)
+    for r in objetivo:
+        por_fuente[r["fuente"]].append(r)
+    res, lock = {}, threading.Lock()
+    print(f"Validando {len(objetivo)} avisos en {len(por_fuente)} fuentes…", flush=True)
+
+    def correr(fu, rs):
+        for i, r in enumerate(rs, 1):
+            est, motivo = estado_vivo(r)
+            with lock:
+                res[r["id"]] = {"fecha": hoy, "estado": est, "motivo": motivo}
+            if i % 50 == 0:
+                print(f"   {fu}: {i}/{len(rs)}", flush=True)
+    hs = [threading.Thread(target=correr, args=(fu, rs), daemon=True) for fu, rs in por_fuente.items()]
+    for h in hs:
+        h.start()
+    for h in hs:
+        h.join()
+    previo.update(res)
+    vig = {r["id"] for r in vs}
+    previo = {k: v for k, v in previo.items() if k in vig}  # solo lo que sigue vigente
+    with open(ruta, "w", encoding="utf-8") as f:
+        json.dump(previo, f, ensure_ascii=False, indent=1)
+    c = collections.Counter(v["estado"] for v in res.values())
+    print(f"\n== Validación: {dict(c)} → {ruta}")
+    for fu in sorted(por_fuente):
+        cf = collections.Counter(res[r["id"]]["estado"] for r in por_fuente[fu])
+        print(f"   {fu:<22} ok {cf['ok']:>4} · caídos {cf['caido']:>4} · dudosos {cf['dudoso']:>4}")
+    motivos = collections.Counter(re.sub(r"[\d.,]+", "#", v["motivo"]) for v in res.values() if v["estado"] == "dudoso")
+    for k, n in motivos.most_common(8):
+        print(f"   {n:>4}  {k}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--vivo", type=int, default=3, help="avisos por fuente para revisar en vivo")
+    ap.add_argument("--todos", action="store_true", help="validar en vivo todos los vigentes → data/validacion.json")
+    ap.add_argument("--min-estrellas", type=int, default=0, help="con --todos: solo avisos con al menos estas estrellas")
     args = ap.parse_args()
     cfg = a.cargar_config()
     u = json.load(open(os.path.join(a.DATA, "ultimo.json"), encoding="utf-8"))
     vs = u["vigentes"]
     print(f"Corrida {u['meta']['fecha']}: {len(vs)} vigentes\n")
+    if args.todos:
+        return validar_todos(vs, args.min_estrellas)
 
     print("== Cobertura por fuente")
     print(f"{'fuente':<15}{'n':>5}{'admin':>7}{'estrato':>8}{'área':>6}{'coords':>7}{'WA':>6}{'WA aviso':>9}")

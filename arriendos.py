@@ -1784,6 +1784,7 @@ def pesos(n):
 
 
 def escribir_reporte(vigentes, nuevos_ids, bajas_ids, meta, ruta):
+    validacion = cargar(os.path.join(DATA, "validacion.json"), {})  # auditar.py --todos
     datos = []
     for r in vigentes:
         d = {k: r.get(k) for k in ("id", "fuente", "url", "titulo", "tipo", "zona", "barrio", "comuna", "canon", "admin",
@@ -1794,6 +1795,7 @@ def escribir_reporte(vigentes, nuevos_ids, bajas_ids, meta, ruta):
                                    "lat", "lon", "estrellas", "ubic_dudosa", "min_carro_alt", "min_carro_pin")}
         d["nuevo"] = r["id"] in nuevos_ids
         d["bajo"] = r["id"] in bajas_ids
+        d["valid"] = validacion.get(r["id"])
         datos.append(d)
     payload = json.dumps(datos, ensure_ascii=False).replace("</", "<\\/")
     meta_json = json.dumps(meta, ensure_ascii=False).replace("</", "<\\/")
