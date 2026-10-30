@@ -10,7 +10,23 @@ Muestra lo nuevo desde la corrida anterior y lo que bajó de precio. Cada aviso 
 - Criterios y fuentes: `config.json`. Favoritos, descartes y notas: `data/marcas.json`
 - Guía de uso con Claude: skill `arriendos-mde` (`~/.claude/skills/arriendos-mde/SKILL.md`)
 
+## Estado (30/10/2026)
+
+- 30/10: barrido en vivo de todos los vigentes (`auditar.py --todos`): 2.946 → 2.921 ok, 25 dudosos, 0 caídos. Corrida de las 7:00: 12.815 leídos, 620 nuevos desde el 28/10, 19 bajas, sin errores de fuente. Carros: 79 avisos, 16 nuevos, sin errores.
+- Hallazgos del 30/10 (sin corregir en el código):
+  - `auditar.py`: 10 dudosos son "UnicodeEncodeError: 'ascii' codec" al abrir URLs con tildes; hay que codificar la URL (`urllib.parse.quote`) antes de pedirla.
+  - 0 caídos en 2.946 no cuadra con el 28/10 (4 retirados en 109): confirma el hallazgo del canonical de fincaraiz.
+  - `ciencuadras:3906178` (favorito, San Diego, 2,1M) no salió en la corrida pero sigue publicado (revisado 30/10): se quedó fuera por el límite de páginas de ciencuadras. Un favorito vivo no debería desaparecer del reporte.
+  - Nuevos de 5★ con `parqueaderos` 0 (el filtro de parqueadero sigue pasando "común").
+  - Carros: años imposibles (Fronx y Yuan Up 2027), un Swift 2023 con 1.200 km y algunos nuevos con URL de búsqueda (`carroya.com/buscar?q=`) en vez de la ficha.
+
 ## Estado (28/10/2026)
+
+- 28/10 noche: comparador de carros (`carros.py`, `carros.json` → `reportes/carros.html`). Modelos: BYD Dolphin, Chery E5, MG S5 EV, Kia EV2, Geely EX5 y EX2, BYD Yuan Up, Toyota Yaris HEV, Toyota Yaris Cross HEV (agregado: casi todos los Yaris híbridos usados son Cross), Suzuki Fronx y Swift híbridos.
+  - Fichas y precios de lista investigados el 28/10 (prensa y webs de marca; fuente y fecha por versión). Los WhatsApp con "verificado" se revisaron en Chrome: MOEVO (BYD), Chery, Los Coches (MG), Distrikia (Kia), Geely y Ayurauto (Suzuki). Toyota Medellín no publica WhatsApp.
+  - Usados: CarroYa, por la API que usa su web (`find-filters`, POST; los avisos vienen dentro de `results`). No trae teléfono: el botón abre el aviso. TuCarro bloquea bots (como Mercado Libre).
+  - En CarroYa el campo combustible no es confiable (sedanes Yaris a gasolina marcados como híbridos): Yaris y Yaris Cross exigen "híbrido/hybrid/hev" en el texto. El Swift excluye Dzire.
+  - Pendiente: `mi_carro` (el carro de la persona) y el presupuesto real (120M es provisional y solo ordena).
 
 - `python -I auditar.py --todos [--min-estrellas N]` revisa en vivo todos los vigentes (un hilo por fuente: cada sitio sigue recibiendo una petición a la vez con `PAUSA`) y guarda `data/validacion.json` {id: fecha, estado ok/caido/dudoso, motivo}. "caido" = 404/410 o el portal dice que ya no está; "dudoso" = abre pero no aparece el precio, o falló la red.
 - El reporte lee `validacion.json`: chip "✓ vivo dd/mm", "✗ ya no está" o "? revisar"; filtro Validación (por defecto oculta los caídos); contadores arriba.

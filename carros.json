@@ -1,0 +1,734 @@
+{
+ "nota": "Config del comparador de carros (carros.py). Las fichas y precios de lista se investigan a mano con fuente y fecha; los avisos salen de CarroYa en cada corrida.",
+ "mi_carro": {
+  "nota": "PENDIENTE: el carro de la persona. Con nombre vacío no hay comparación ni retoma.",
+  "nombre": "",
+  "descripcion": "",
+  "anio": null,
+  "km": null,
+  "tipo": null,
+  "potencia_hp": null,
+  "largo_mm": null,
+  "baul_l": null,
+  "airbags": null,
+  "consumo": null,
+  "carroya": {
+   "marca": "",
+   "lineas": [],
+   "incluir": ""
+  }
+ },
+ "criterios": {
+  "presupuesto": 120000000,
+  "nota_presupuesto": "Provisional hasta que la persona lo confirme. Solo ordena (pesos_modelos), no descarta.",
+  "anio_min": 2023,
+  "precio_min": 20000000,
+  "precio_max": 160000000,
+  "deptos_cerca": [
+   "Antioquia"
+  ],
+  "factor_retoma": 0.85,
+  "nota_retoma": "Retoma estimada = mediana de avisos parecidos en CarroYa × factor (los concesionarios pagan por debajo del precio entre particulares)."
+ },
+ "max_paginas": 5,
+ "pesos_modelos": {
+  "por_millon_bajo_tope": 0.1,
+  "por_100km_autonomia": 0.5,
+  "por_100l_baul_vs_mi_carro": 1,
+  "por_airbag": 0.2,
+  "adas": 1,
+  "por_estrella_ncap": 0.5,
+  "electrico": 1,
+  "hibrido": 0.5
+ },
+ "pesos_usados": {
+  "por_cada_10pct_bajo_nuevo": 1,
+  "por_cada_10mil_km": -0.3,
+  "por_anio_de_uso": -0.5,
+  "en_antioquia": 1.5,
+  "concesionario": 0.5
+ },
+ "contacto": {
+  "saludo": "Hola, buen día. Estoy interesado en el {modelo}.",
+  "pedido": "¿Me pueden ayudar con lo siguiente?",
+  "preguntas_nuevo": [
+   "Precio de lista y precio final con matrícula, SOAT y todo incluido",
+   "Descuentos o bonos vigentes este mes",
+   "Disponibilidad y tiempo de entrega",
+   "Garantía del vehículo y de la batería, y costo de los mantenimientos del primer año",
+   "Financiación: cuota inicial y tasa"
+  ],
+  "preguntas_usado": [
+   "¿Sigue disponible?",
+   "Historial de mantenimientos y si tiene choques o reparaciones",
+   "Estado de la batería (si es eléctrico o híbrido) y garantía vigente",
+   "¿El precio es negociable? ¿Recibe carro como parte de pago?",
+   "¿Dónde y cuándo lo puedo ver?"
+  ],
+  "retoma": "Tengo un {mi_carro} para dejar como parte de pago: ¿cuánto me darían en retoma?",
+  "cierre": "Gracias."
+ },
+ "modelos": [
+  {
+   "nombre": "BYD Dolphin",
+   "carroya": {
+    "marcas": [
+     "BYD"
+    ],
+    "lineas": [
+     "IDolphin",
+     "Dolphin"
+    ],
+    "excluir": "mini|seagull"
+   },
+   "patron": "\\bdolphin\\b"
+  },
+  {
+   "nombre": "Chery E5",
+   "carroya": {
+    "marcas": [
+     "Chery"
+    ],
+    "lineas": [
+     "E5",
+     "EQ5"
+    ]
+   },
+   "patron": "chery.*\\be(q)?5\\b|\\beq5\\b"
+  },
+  {
+   "nombre": "MG S5 EV",
+   "carroya": {
+    "marcas": [
+     "MG"
+    ],
+    "lineas": [
+     "S5"
+    ]
+   },
+   "patron": "\\bmg\\b.*\\bs5\\b"
+  },
+  {
+   "nombre": "Kia EV2",
+   "carroya": {
+    "marcas": [
+     "Kia",
+     "KIA"
+    ],
+    "lineas": [
+     "EV2"
+    ]
+   },
+   "patron": "\\bev2\\b"
+  },
+  {
+   "nombre": "Geely EX5",
+   "carroya": {
+    "marcas": [
+     "Geely"
+    ],
+    "lineas": [
+     "EX5"
+    ]
+   },
+   "patron": "\\bex5\\b"
+  },
+  {
+   "nombre": "Geely EX2",
+   "carroya": {
+    "marcas": [
+     "Geely"
+    ],
+    "lineas": [
+     "EX2"
+    ]
+   },
+   "patron": "\\bex2\\b"
+  },
+  {
+   "nombre": "BYD Yuan Up",
+   "carroya": {
+    "marcas": [
+     "BYD"
+    ],
+    "lineas": [
+     "Yuan"
+    ],
+    "incluir": "\\bup\\b",
+    "excluir": "plus|pro\\b"
+   },
+   "patron": "yuan up"
+  },
+  {
+   "nombre": "Toyota Yaris HEV",
+   "carroya": {
+    "marcas": [
+     "Toyota"
+    ],
+    "lineas": [
+     "Yaris"
+    ],
+    "combustible": "Híbrido",
+    "excluir": "cross",
+    "incluir": "hibrid|hybrid|hev",
+    "nota": "El campo combustible de CarroYa marca como híbridos sedanes Yaris a gasolina: se exige la palabra en el texto."
+   },
+   "patron": "yaris.*(hev|hibrid|hybrid)"
+  },
+  {
+   "nombre": "Toyota Yaris Cross HEV",
+   "carroya": {
+    "marcas": [
+     "Toyota"
+    ],
+    "lineas": [
+     "Yaris Cross",
+     "Yaris"
+    ],
+    "combustible": "Híbrido",
+    "incluir": "^(?=.*cross)(?=.*(hibrid|hybrid|hev))"
+   },
+   "patron": "yaris cross.*(hev|hibrid|hybrid)"
+  },
+  {
+   "nombre": "Suzuki Fronx híbrida",
+   "carroya": {
+    "marcas": [
+     "Suzuki"
+    ],
+    "lineas": [
+     "Fronx"
+    ],
+    "combustible": "Híbrido"
+   },
+   "patron": "\\bfronx\\b"
+  },
+  {
+   "nombre": "Suzuki Swift híbrido",
+   "carroya": {
+    "marcas": [
+     "Suzuki"
+    ],
+    "lineas": [
+     "Swift"
+    ],
+    "combustible": "Híbrido",
+    "excluir": "dzire"
+   },
+   "patron": "\\bswift\\b"
+  }
+ ],
+ "fichas": [
+  {
+   "modelo": "BYD Dolphin",
+   "vendido_nuevo_co": true,
+   "tipo": "BEV",
+   "versiones": [
+    {
+     "version": "GS (nueva generación 2027)",
+     "precio_cop": 89990000,
+     "precio_fuente": "El Carro Colombiano / Semana",
+     "precio_fecha": "abr-may 2026"
+    }
+   ],
+   "bateria_kwh": 45.1,
+   "autonomia_txt": "397–405 km NEDC",
+   "autonomia_wltp": 340,
+   "potencia_hp": 174,
+   "largo_mm": 4280,
+   "baul_l": 250,
+   "airbags": 6,
+   "adas": true,
+   "adas_txt": "Completo: AEB, ACC, carril, punto ciego, tráfico cruzado",
+   "ncap": "Euro/ANCAP 5★ 2023 (generación anterior)",
+   "estrellas_ncap": 5,
+   "garantia": "6 años/150.000 km; batería 8 años/150.000 km",
+   "carga_dc_kw": 80,
+   "web": "https://www.byd.com/co/new-dolphin",
+   "concesionarios_mde": [
+    {
+     "nombre": "MOEVO (BYD) Poblado, Rivana y Envigado",
+     "contacto": "604 480 5000",
+     "whatsapp": "573113155080",
+     "fuente": "https://byd.moevo.co",
+     "verificado": "WhatsApp revisado en Chrome el 28/10 (byd.moevo.co)"
+    },
+    {
+     "nombre": "Andarmas Sabaneta (Cl 60 Sur #44-57)",
+     "contacto": "604 322 0044",
+     "fuente": "https://www.byd.com/co/concesionarios"
+    }
+   ],
+   "notas": "BYD no publica precios en su web: precio de prensa. BYD no publica precios en byd.com/co ni en MOEVO (revisado 28-oct-2026): precio de prensa."
+  },
+  {
+   "modelo": "Chery E5",
+   "vendido_nuevo_co": true,
+   "tipo": "BEV",
+   "versiones": [
+    {
+     "version": "Comfort (preventa, entrega oct-2026)",
+     "precio_cop": 79990000,
+     "precio_fuente": "chery.com.co/pedidos",
+     "precio_fecha": "28-oct-2026"
+    },
+    {
+     "version": "Luxury (preventa, entrega feb-2027)",
+     "precio_cop": 89990000,
+     "precio_fuente": "chery.com.co/pedidos",
+     "precio_fecha": "28-oct-2026"
+    }
+   ],
+   "bateria_kwh": 50.6,
+   "autonomia_txt": "350 km WLTP (422 NEDC)",
+   "autonomia_wltp": 350,
+   "potencia_hp": 208,
+   "largo_mm": 4545,
+   "baul_l": 442,
+   "airbags": 7,
+   "adas": true,
+   "adas_txt": "Solo Luxury (19 sistemas, cámara 540°); Comfort sin ADAS",
+   "ncap": "Euro NCAP y ANCAP 5★ 2024 (como Omoda E5)",
+   "estrellas_ncap": 5,
+   "garantia": "8 años/200.000 km",
+   "carga_dc_kw": 110,
+   "web": "https://www.chery.com.co/chery-e5/",
+   "concesionarios_mde": [
+    {
+     "nombre": "Chery Colombia (WhatsApp general de concesionarios; vitrina nueva en Av. Las Vegas)",
+     "contacto": "312 402 5647",
+     "whatsapp": "573124025647",
+     "fuente": "https://www.chery.com.co/",
+     "verificado": "revisado en Chrome el 28/10"
+    }
+   ],
+   "notas": "SUV mediano: es el más grande de los eléctricos de la lista."
+  },
+  {
+   "modelo": "MG S5 EV",
+   "vendido_nuevo_co": true,
+   "tipo": "BEV",
+   "versiones": [
+    {
+     "version": "Comfort 2027 (incluye Wallbox)",
+     "precio_cop": 84990000,
+     "precio_fuente": "loscoches.com (importador)",
+     "precio_fecha": "28-oct-2026"
+    },
+    {
+     "version": "Deluxe 2027 (incluye Wallbox)",
+     "precio_cop": 94990000,
+     "precio_fuente": "loscoches.com (importador)",
+     "precio_fecha": "28-oct-2026"
+    }
+   ],
+   "bateria_kwh": 49,
+   "autonomia_txt": "340 km WLTP (400 NEDC)",
+   "autonomia_wltp": 340,
+   "potencia_hp": 167,
+   "largo_mm": 4476,
+   "baul_l": 453,
+   "airbags": 6,
+   "adas": true,
+   "adas_txt": "Deluxe completo (ACC, carril, 360°); Comfort solo AEB",
+   "ncap": "Euro NCAP 5★ 2025 (versión europea, sin verificar)",
+   "estrellas_ncap": null,
+   "garantia": "no confirmada en Colombia",
+   "carga_dc_kw": null,
+   "web": "https://loscoches.com/vehiculo/mg-s5-ev-suv-electrico/",
+   "concesionarios_mde": [
+    {
+     "nombre": "Los Coches / MG (WhatsApp nacional)",
+     "contacto": "316 830 5339",
+     "whatsapp": "573168305339",
+     "fuente": "https://loscoches.com/",
+     "verificado": "revisado en Chrome el 28/10"
+    }
+   ],
+   "notas": "La tienda oficial en Mercado Libre lo ofrece desde 84,99M (Comfort 2027): pedir ese precio."
+  },
+  {
+   "modelo": "Kia EV2",
+   "vendido_nuevo_co": true,
+   "tipo": "BEV",
+   "versiones": [
+    {
+     "version": "Air 2027 (única)",
+     "precio_cop": 89990000,
+     "precio_fuente": "kia.com.co (vigente hasta 31-dic-2026)",
+     "precio_fecha": "28-oct-2026"
+    }
+   ],
+   "bateria_kwh": 42.2,
+   "autonomia_txt": "312 km WLTP",
+   "autonomia_wltp": 312,
+   "potencia_hp": 145,
+   "largo_mm": 4060,
+   "baul_l": 362,
+   "airbags": 7,
+   "adas": true,
+   "adas_txt": "Completo: AEB, crucero con Stop&Go, carril (LFA2)",
+   "ncap": null,
+   "estrellas_ncap": null,
+   "garantia": "alto voltaje 8 años/160.000 km",
+   "carga_dc_kw": null,
+   "web": "https://kia.com.co/nuestros-vehiculos/ev2",
+   "concesionarios_mde": [
+    {
+     "nombre": "Distrikia Medellín (La 10 y Premium)",
+     "contacto": "comercial 320 752 3748 · 604 361 7171",
+     "whatsapp": "573207523748",
+     "fuente": "https://distrikia.com.co",
+     "verificado": "revisado en Chrome el 28/10"
+    },
+    {
+     "nombre": "Metrokia Envigado (Cra 48 #44 Sur-95)",
+     "contacto": "604 2130",
+     "fuente": "https://kia.com.co/concesionarios"
+    }
+   ],
+   "notas": ""
+  },
+  {
+   "modelo": "Geely EX5",
+   "vendido_nuevo_co": true,
+   "tipo": "BEV",
+   "versiones": [
+    {
+     "version": "SE",
+     "precio_cop": 89990000,
+     "precio_fuente": "geely.com.co",
+     "precio_fecha": "28-oct-2026"
+    },
+    {
+     "version": "Pro",
+     "precio_cop": 109990000,
+     "precio_fuente": "geely.com.co",
+     "precio_fecha": "28-oct-2026"
+    },
+    {
+     "version": "Max",
+     "precio_cop": 117990000,
+     "precio_fuente": "geely.com.co",
+     "precio_fecha": "28-oct-2026"
+    }
+   ],
+   "bateria_kwh": 49.5,
+   "autonomia_txt": "410 km NEDC (SE) / 490 (Pro, Max)",
+   "autonomia_wltp": 350,
+   "potencia_hp": 215,
+   "largo_mm": 4615,
+   "baul_l": 461,
+   "airbags": 6,
+   "adas": true,
+   "adas_txt": "AEB en todas; Max con carril y ACC",
+   "ncap": "Euro NCAP/ANCAP 5★ 2025 (sin verificar)",
+   "estrellas_ncap": null,
+   "garantia": null,
+   "carga_dc_kw": null,
+   "web": "https://geely.com.co/vehiculo/geely-ex5/",
+   "concesionarios_mde": [
+    {
+     "nombre": "Geely Colombia (línea general)",
+     "contacto": "WhatsApp 310 578 1430",
+     "whatsapp": "573105781430",
+     "fuente": "https://www.geely.com.co/",
+     "verificado": "revisado en Chrome el 28/10"
+    },
+    {
+     "nombre": "Geely Taomotor Medellín Palacé (Cra 50 #32-72)",
+     "contacto": "310 628 4020",
+     "fuente": "https://geely.com.co/red-de-vitrinas-y-talleres/"
+    }
+   ],
+   "notas": "Precio de la SE vigente solo en octubre; la web mostraba 'no hay vehículos disponibles': confirmar stock."
+  },
+  {
+   "modelo": "Geely EX2",
+   "vendido_nuevo_co": true,
+   "tipo": "BEV",
+   "versiones": [
+    {
+     "version": "Pro",
+     "precio_cop": 69990000,
+     "precio_fuente": "geely.com.co",
+     "precio_fecha": "28-oct-2026"
+    },
+    {
+     "version": "Max",
+     "precio_cop": 77990000,
+     "precio_fuente": "geely.com.co",
+     "precio_fecha": "28-oct-2026"
+    }
+   ],
+   "bateria_kwh": 39.4,
+   "autonomia_txt": "395 km NEDC",
+   "autonomia_wltp": 335,
+   "potencia_hp": 114,
+   "largo_mm": null,
+   "baul_l": 375,
+   "airbags": 6,
+   "adas": true,
+   "adas_txt": "Pro: AEB; Max: ACC, carril y 360°",
+   "ncap": null,
+   "estrellas_ncap": null,
+   "garantia": null,
+   "carga_dc_kw": null,
+   "web": "https://geely.com.co/vehiculo/geely-ex2/",
+   "concesionarios_mde": [
+    {
+     "nombre": "Geely Colombia (línea general)",
+     "contacto": "WhatsApp 310 578 1430",
+     "whatsapp": "573105781430",
+     "fuente": "https://www.geely.com.co/",
+     "verificado": "revisado en Chrome el 28/10"
+    },
+    {
+     "nombre": "Geely Taomotor Medellín Palacé (Cra 50 #32-72)",
+     "contacto": "310 628 4020",
+     "fuente": "https://geely.com.co/red-de-vitrinas-y-talleres/"
+    }
+   ],
+   "notas": "Baúl 375 l + 70 l adelante. El más barato de la lista."
+  },
+  {
+   "modelo": "BYD Yuan Up",
+   "vendido_nuevo_co": true,
+   "tipo": "BEV",
+   "versiones": [
+    {
+     "version": "380 GS",
+     "precio_cop": 99990000,
+     "precio_fuente": "Semana (rango 99,99–114,99M)",
+     "precio_fecha": "may-2026"
+    },
+    {
+     "version": "380 LUX (ADAS)",
+     "precio_cop": 114990000,
+     "precio_fuente": "Semana",
+     "precio_fecha": "may-2026"
+    }
+   ],
+   "bateria_kwh": 45,
+   "autonomia_txt": "380 km NEDC",
+   "autonomia_wltp": 325,
+   "potencia_hp": 174,
+   "largo_mm": 4310,
+   "baul_l": 265,
+   "airbags": 6,
+   "adas": true,
+   "adas_txt": "Solo LUX; GS sin ADAS",
+   "ncap": null,
+   "estrellas_ncap": null,
+   "garantia": null,
+   "carga_dc_kw": 65,
+   "web": "https://www.byd.com/co/car/BYD-Yuan-Up",
+   "concesionarios_mde": [
+    {
+     "nombre": "MOEVO (BYD) Poblado, Rivana y Envigado",
+     "contacto": "604 480 5000",
+     "whatsapp": "573113155080",
+     "fuente": "https://byd.moevo.co",
+     "verificado": "WhatsApp revisado en Chrome el 28/10 (byd.moevo.co)"
+    },
+    {
+     "nombre": "Andarmas Sabaneta (Cl 60 Sur #44-57)",
+     "contacto": "604 322 0044",
+     "fuente": "https://www.byd.com/co/concesionarios"
+    }
+   ],
+   "notas": "La pediste usada: en CarroYa hay varias 2025–2026 entre 85 y 97M. También existe el Yuan Up DM-i híbrido enchufable (GS 119,99M). BYD no publica precios en byd.com/co ni en MOEVO (revisado 28-oct-2026): precio de prensa."
+  },
+  {
+   "modelo": "Toyota Yaris HEV",
+   "vendido_nuevo_co": true,
+   "tipo": "HEV",
+   "versiones": [
+    {
+     "version": "XL 1.5 HEV E-CVT 2027",
+     "precio_cop": 89900000,
+     "precio_fuente": "toyota.com.co",
+     "precio_fecha": "28-oct-2026"
+    },
+    {
+     "version": "XS 1.5 HEV E-CVT",
+     "precio_cop": 96900000,
+     "precio_fuente": "toyota.com.co",
+     "precio_fecha": "28-oct-2026"
+    }
+   ],
+   "autonomia_txt": "~700 km por tanque",
+   "consumo": "~26 km/l (WLTP Europa, referencia)",
+   "potencia_hp": 116,
+   "largo_mm": 3950,
+   "baul_l": 270,
+   "airbags": 7,
+   "adas": false,
+   "adas_txt": "No trae",
+   "ncap": "Euro NCAP 5★ 2020",
+   "estrellas_ncap": 5,
+   "garantia": "5 años/120.000 km; híbrido 8 años/160.000 km",
+   "web": "https://www.toyota.com.co/",
+   "concesionarios_mde": [
+    {
+     "nombre": "Autoamérica (Cra 48 #44 Sur-151; Palacé Cra 50 #38-50), Yokomotor (Cra 50 #32-182), Tuyomotor (Cra 48 #14-230)",
+     "contacto": "sin WhatsApp publicado en sus webs (revisado el 28/10)",
+     "fuente": "https://autoamerica.com.co/"
+    }
+   ],
+   "notas": "Hatchback híbrido hecho en Francia (llegó en abr-2026)."
+  },
+  {
+   "modelo": "Toyota Yaris Cross HEV",
+   "vendido_nuevo_co": true,
+   "tipo": "HEV",
+   "versiones": [
+    {
+     "version": "XS HEV 2027",
+     "precio_cop": 126900000,
+     "precio_fuente": "toyota.com.co",
+     "precio_fecha": "28-oct-2026"
+    },
+    {
+     "version": "XLS HEV",
+     "precio_cop": 140900000,
+     "precio_fuente": "toyota.com.co",
+     "precio_fecha": "28-oct-2026"
+    }
+   ],
+   "consumo": "~22 km/l (WLTP Europa, referencia)",
+   "potencia_hp": 114,
+   "largo_mm": 4180,
+   "baul_l": 390,
+   "airbags": 8,
+   "adas": true,
+   "adas_txt": "XLS: Toyota Safety Sense; XS solo punto ciego",
+   "ncap": "Euro NCAP 5★ 2021",
+   "estrellas_ncap": 5,
+   "garantia": "probablemente como el Yaris (sin confirmar)",
+   "web": "https://www.toyota.com.co/",
+   "concesionarios_mde": [
+    {
+     "nombre": "Autoamérica (Cra 48 #44 Sur-151; Palacé Cra 50 #38-50), Yokomotor (Cra 50 #32-182), Tuyomotor (Cra 48 #14-230)",
+     "contacto": "sin WhatsApp publicado en sus webs (revisado el 28/10)",
+     "fuente": "https://autoamerica.com.co/"
+    }
+   ],
+   "notas": "Agregado: en CarroYa casi todos los 'Yaris híbrido' usados son Yaris Cross. Precios de lista dispares (0 km en clasificados desde 125,9M)."
+  },
+  {
+   "modelo": "Suzuki Fronx híbrida",
+   "vendido_nuevo_co": true,
+   "tipo": "MHEV",
+   "versiones": [
+    {
+     "version": "GLX MT",
+     "precio_cop": 92990000,
+     "precio_fuente": "ayurauto.com.co (concesionario; Suzuki/Derco no publica)",
+     "precio_fecha": "28-oct-2026"
+    },
+    {
+     "version": "GLX AT",
+     "precio_cop": 98990000,
+     "precio_fuente": "ayurauto.com.co (concesionario)",
+     "precio_fecha": "28-oct-2026"
+    }
+   ],
+   "potencia_hp": 101,
+   "largo_mm": 3990,
+   "baul_l": 304,
+   "airbags": 6,
+   "adas": false,
+   "adas_txt": "No trae",
+   "ncap": "ANCAP 1★ 2025 (hecha en India); ASEAN 5★ (hecha en Indonesia)",
+   "estrellas_ncap": 1,
+   "garantia": null,
+   "web": "https://www.derco.com.co/",
+   "concesionarios_mde": [
+    {
+     "nombre": "Ayurauto Envigado (Cra 48 #26 Sur-27)",
+     "contacto": "WhatsApp 316 472 4905",
+     "whatsapp": "573164724905",
+     "fuente": "https://ayurauto.com.co/",
+     "verificado": "revisado en Chrome el 28/10"
+    },
+    {
+     "nombre": "Derco (importador, línea nacional)",
+     "contacto": "310 213 7176 · 01800 112898",
+     "fuente": "https://www.derco.com.co/"
+    }
+   ],
+   "notas": "Mild hybrid de 12 V (no anda en eléctrico). En clasificados hay 0 km a 88–99M, muy por debajo de la lista."
+  },
+  {
+   "modelo": "Suzuki Swift híbrido",
+   "vendido_nuevo_co": true,
+   "tipo": "MHEV",
+   "versiones": [
+    {
+     "version": "GL MT",
+     "precio_cop": 65990000,
+     "precio_fuente": "ayurauto.com.co (concesionario)",
+     "precio_fecha": "28-oct-2026"
+    },
+    {
+     "version": "GL AT",
+     "precio_cop": 71990000,
+     "precio_fuente": "ayurauto.com.co (concesionario)",
+     "precio_fecha": "28-oct-2026"
+    },
+    {
+     "version": "GLX AT 2027",
+     "precio_cop": 77990000,
+     "precio_fuente": "ayurauto.com.co (concesionario)",
+     "precio_fecha": "28-oct-2026"
+    }
+   ],
+   "potencia_hp": 80,
+   "largo_mm": 3860,
+   "baul_l": 265,
+   "airbags": 6,
+   "adas": true,
+   "adas_txt": "Solo GLX (ACC, AEB, carril)",
+   "ncap": "ANCAP 1★ / Euro NCAP 3★ 2024 (sin verificar)",
+   "estrellas_ncap": null,
+   "garantia": null,
+   "web": "https://www.derco.com.co/",
+   "concesionarios_mde": [
+    {
+     "nombre": "Ayurauto Envigado (Cra 48 #26 Sur-27)",
+     "contacto": "WhatsApp 316 472 4905",
+     "whatsapp": "573164724905",
+     "fuente": "https://ayurauto.com.co/",
+     "verificado": "revisado en Chrome el 28/10"
+    },
+    {
+     "nombre": "Derco (importador, línea nacional)",
+     "contacto": "310 213 7176 · 01800 112898",
+     "fuente": "https://www.derco.com.co/"
+    }
+   ],
+   "notas": "Mild hybrid de 12 V. Precios de 2025: no hay lista oficial de oct-2026."
+  }
+ ],
+ "nota_fichas": "Investigado el 28/10/2026 (prensa y webs de marca; detalle de fuentes en cada versión). WhatsApp con 'verificado' revisados en Chrome. autonomia_wltp = WLTP o NEDC × 0,85 para comparar.",
+ "concesionarios": {
+  "autoamerica": {
+   "activa": true,
+   "nota": "Toyota Medellín. HTML de /usados-toyota-2/, /usados-toyota/, /usados-certificados-toyota/, /usados-multimarca/. robots.txt solo bloquea wp-admin. Tiene Yaris Cross HEV."
+  },
+  "autolarte": {
+   "activa": true,
+   "nota": "Usados Medellín (MOEVO enlaza aquí). Lista en /wp-json/wp/v2/vehiculos-usados; precio/año/km en el detalle (ids precio, modelo, kilometraje). robots.txt permite todo."
+  },
+  "loscoches": {
+   "activa": true,
+   "nota": "MG. /wp-json/wp/v2/car-dealer con ACF (price, km, year, city). Hoy sin carros en Medellín."
+  },
+  "ayura": {
+   "activa": true,
+   "nota": "Ayurá Seminuevos Medellín. /wp-json/wp/v2/usados; datos en el texto del detalle."
+  },
+  "descartadas": "Toyota oficial: robots.txt prohíbe /api/ y /vehiculos-usados redirige a 'nos estamos renovando'. Distrikia: sin usados. Kia seminuevos 404. MOEVO, Geely, Chery: sin stock publicado."
+ }
+}
