@@ -13,6 +13,21 @@ Muestra lo nuevo desde la corrida anterior y lo que bajó de precio. Cada aviso 
 ## Estado (30/10/2026)
 
 - 30/10: barrido en vivo de todos los vigentes (`auditar.py --todos`): 2.946 → 2.921 ok, 25 dudosos, 0 caídos. Corrida de las 7:00: 12.815 leídos, 620 nuevos desde el 28/10, 19 bajas, sin errores de fuente. Carros: 79 avisos, 16 nuevos, sin errores.
+- 30/10 tarde: **hora pico y perfil del barrio** (solo informan, no descartan; el tope de 15 min sigue con `min_carro`).
+  - `min_pico_am` / `min_pico_pm` = tiempo sin tráfico de OSRM (`min_carro / factor_trafico`) × factor de TomTom 2025 para Medellín (×1,81 a las 7:00 y ×2,48 a las 18:00) + minutos extra estimados de la zona (cruzar el río, bajar lomas). Config: `preferencias.rutas.hora_pico`.
+  - `barrios_perfil.json`: función, ambiente, "ojo" y acceso por zona y sector (conocimiento general, no medido). El estrato típico sale de la mediana de los avisos del barrio (≥ 3).
+  - Fuentes buscadas: TomTom Traffic Index 2025 (66,9 % de congestión; 10 km en 31 min por la mañana y 43 min por la tarde). El decreto de pico y placa 2026 solo da ~22 km/h de promedio; las curvas horarias son imágenes. El SISC publica hurtos por barrio solo hasta 2018; Envigado e Itagüí no publican datos por barrio.
+  - Medianas por zona (carro / pico 7:00 / pico 18:00): El Poblado 8/11/15, Envigado 11/15/20, San Diego 12/15/22, Guayabal 10/14/21, Itagüí 12/18/26, Belén 13/20/28.
+  - Reporte: línea "Hora pico" en la tarjeta, desplegable "Barrio", filas en Comparar ★ y orden "Más cerca en hora pico (tarde)". Respaldos: `data/*.bak-2026-10-30`.
+
+- 30/10 noche: **favoritos rescatados**. Si un favorito de `marcas.json` no sale en el listado del portal (p. ej. por el límite de páginas de ciencuadras) pero sigue en `vistos.json`, se revisa en vivo (`aviso_vivo`, que pasó de `auditar.py` a `arriendos.py`) y, si sigue publicado, vuelve al reporte con los datos guardados y el aviso "no salió en el listado; revisado en vivo". Corre en la corrida y en `--regenerar` (una petición por favorito faltante). Primer caso: `ciencuadras:3906178`.
+- `--regenerar` ahora sí aplica `marcas.json` (favoritos, notas y descartados agregados después de la corrida); antes solo los tomaba la corrida completa.
+- El resto de hallazgos del 30/10 pasó al backlog: `MEJORAS-PENDIENTES.md` (raíz de Projects) → "Personal: floor-mde", A1–A6.
+
+- 30/10 noche: **top 10 para compartir y mapa de calor** en el reporte.
+  - Barra: "Copiar 10 links", "Enviar 10 por WhatsApp" (wa.me sin número: uno elige el chat, p. ej. el propio) y "Compartir" (solo donde el navegador lo soporta, como el celular). Toman los primeros 10 de lo que se ve, con los filtros y el orden actuales; el texto lleva cabecera con fecha, orden y filtros, y por aviso precio, m², habitaciones, barrio, minutos (normal y pico) y estrellas.
+  - Pestaña Mapa: selector "Mapa de calor" (precio total, precio/m², área, hora pico, carro sin pico, estrato, puntaje, cantidad) y casilla "Mostrar avisos". Celdas de ~500 m con la mediana (mínimo 2 avisos), hasta 5 bandas por quintiles con leyenda y detalle al pasar el mouse. Es mediana por celda, no densidad, para no confundir "caro" con "muchos avisos".
+
 - Hallazgos del 30/10 (sin corregir en el código):
   - `auditar.py`: 10 dudosos son "UnicodeEncodeError: 'ascii' codec" al abrir URLs con tildes; hay que codificar la URL (`urllib.parse.quote`) antes de pedirla.
   - 0 caídos en 2.946 no cuadra con el 28/10 (4 retirados en 109): confirma el hallazgo del canonical de fincaraiz.

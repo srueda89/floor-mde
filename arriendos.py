@@ -1655,6 +1655,72 @@ def tiempos_ruta(avisos, previos, cfg):
         log(f"  rutas calculadas: {len(pend)} puntos nuevos, {len(pend_alt)} de ubicaciones dudosas")
 
 
+def aviso_vivo(r):
+    """None si el aviso sigue publicado con su precio; si no, el motivo."""
+    try:
+        h = http_get(r["url"], intentos=1, encoding="latin-1" if r["fuente"] == "espaciourbano" else None)
+    except Exception as e:
+        return f"no abre ({type(e).__name__}: {str(e)[:60]})"
+    plano = re.sub(r"\D", "", h)
+    canon = str(r["canon"] or "")
+    # albertoalvarez trae "no está disponible" en la plantilla aunque el aviso esté activo: ahí solo cuenta el precio
+    if r["fuente"] != "albertoalvarez" and re.search(r"inmueble no encontrado|ya fue arrendado|p[aá]gina no encontrada|ya no est[aá] disponible", h, re.I):
+        return "el portal dice que ya no está disponible"
+    # uribienes y lasvegas (Domus) pintan la ficha con JS: el precio no viene en el HTML, solo se prueba que abra
+    if r["fuente"] in ("uribienes", "lasvegas"):
+        return None
+    if canon and canon not in plano and str(r["total"] or "") not in plano:
+        return f"no encontré el precio {r['canon']:,} en la página"
+    return None
+
+
+def rescatar_favoritos(unicos, previos, marcas):
+    """Favoritos que hoy no salieron en el listado (p. ej. por el límite de páginas del portal) pero siguen publicados:
+    se revisan en vivo y vuelven al reporte con lo guardado de la última vez. Devuelve los ids rescatados."""
+    hay = {r["id"] for r in unicos} | {t["url"] for r in unicos for t in r.get("tambien_en", [])}
+    rescatados = []
+    for fid in marcas.get("favoritos", []):
+        prev = previos.get(fid)
+        if fid in hay or not prev or fid in marcas.get("descartados", []) or prev.get("url") in hay:
+            continue
+        motivo = aviso_vivo(prev)
+        if motivo:
+            log(f"  favorito {fid} no salió hoy y no se pudo confirmar: {motivo}")
+            continue
+        r = registro(**{k: v for k, v in prev.items() if k != "rescatado"})
+        r["rescatado"] = dt.datetime.now().strftime("%Y-%m-%d")
+        unicos.append(r)
+        rescatados.append(fid)
+    if rescatados:
+        log(f"  favoritos rescatados (siguen publicados, no salieron en el listado): {', '.join(rescatados)}")
+    return rescatados
+
+
+def perfil_y_pico(avisos, cfg):
+    """Perfil del barrio (barrios_perfil.json + estrato típico de los avisos) y minutos en hora pico. Solo informa, no descarta."""
+    pb = cargar(os.path.join(BASE, "barrios_perfil.json"), {"zonas": {}, "sectores": []})
+    rt = cfg["preferencias"].get("rutas", {})
+    hp = rt.get("hora_pico", {})
+    estratos = {}
+    for r in avisos:
+        if r.get("estrato"):
+            estratos.setdefault((r["zona"], norm(r["barrio"])), []).append(r["estrato"])
+    sectores = {(s["zona"], b): s for s in pb.get("sectores", []) for b in s["barrios"]}
+    for r in avisos:
+        clave = (r["zona"], norm(r["barrio"]))
+        p = dict(pb.get("zonas", {}).get(r["zona"], {}))
+        p.update({k: v for k, v in sectores.get(clave, {}).items() if k not in ("zona", "barrios")})
+        es = sorted(estratos.get(clave, []))
+        if len(es) >= 3:
+            p["estrato_tipico"], p["n_estrato"] = es[len(es) // 2], len(es)
+        r["perfil"] = p or None
+        r["min_pico_am"] = r["min_pico_pm"] = None
+        if hp and hp.get("activo", True) and r.get("min_carro") is not None:
+            libre = r["min_carro"] / rt.get("factor_trafico", 1.0)
+            r["min_pico_am"] = round(libre * hp["factor_am"] + p.get("extra_am", 0))
+            r["min_pico_pm"] = round(libre * hp["factor_pm"] + p.get("extra_pm", 0))
+
+
 def filtros_finales(avisos, cfg):
     """No negociables que dependen de datos completados después (ruta, texto, parqueadero). Devuelve (pasan, descartes)."""
     c, descartes, pasan = cfg["criterios"], {}, []
@@ -1792,7 +1858,8 @@ def escribir_reporte(vigentes, nuevos_ids, bajas_ids, meta, ruta):
                                    "features", "puntaje", "primer_visto", "tambien_en", "precio_hist", "favorito", "nota",
                                    "contacto", "whatsapp", "telefono", "wa_en_aviso", "direccion", "piso", "dist_km",
                                    "dist_aprox", "wa_origen", "vigilada", "resumen", "punto", "min_carro", "min_pie",
-                                   "lat", "lon", "estrellas", "ubic_dudosa", "min_carro_alt", "min_carro_pin")}
+                                   "lat", "lon", "estrellas", "ubic_dudosa", "min_carro_alt", "min_carro_pin",
+                                   "min_pico_am", "min_pico_pm", "perfil", "rescatado")}
         d["nuevo"] = r["id"] in nuevos_ids
         d["bajo"] = r["id"] in bajas_ids
         d["valid"] = validacion.get(r["id"])
@@ -1808,8 +1875,8 @@ def escribir_reporte(vigentes, nuevos_ids, bajas_ids, meta, ruta):
 
 def escribir_csv(vigentes, ruta):
     cols = ["id", "fuente", "zona", "barrio", "tipo", "canon", "admin", "total", "area", "habs", "banos",
-            "parqueaderos", "estrato", "dist_km", "puntaje", "features", "contacto", "whatsapp", "telefono",
-            "primer_visto", "publicado", "url"]
+            "parqueaderos", "estrato", "dist_km", "min_carro", "min_pico_am", "min_pico_pm", "puntaje", "features",
+            "contacto", "whatsapp", "telefono", "primer_visto", "publicado", "url"]
     with open(ruta, "w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f)
         w.writerow(cols)
@@ -1835,13 +1902,22 @@ def regenerar(abrir=False):
         if m:
             desc0[m] = desc0.get(m, 0) + 1
             vs.remove(r)
+    marcas = cargar(os.path.join(DATA, "marcas.json"), {})
+    a_mano = [r for r in vs if r["id"] in marcas.get("descartados", [])]
+    if a_mano:
+        desc0["descartado a mano"] = len(a_mano)
+        vs = [r for r in vs if r not in a_mano]
+    rescatar_favoritos(vs, previos, marcas)
     asignar_distancias(vs, cfg)
     verificar_ubicacion(vs, cfg)
     tiempos_ruta(vs, previos, cfg)
     vs, desc = filtros_finales(vs, cfg)
+    perfil_y_pico(vs, cfg)
     desc.update(desc0)
     for r in vs:
         r["puntaje"] = puntaje(r, cfg)
+        r["favorito"] = r["id"] in marcas.get("favoritos", [])  # marcas.json editado después de la corrida
+        r["nota"] = marcas.get("notas", {}).get(r["id"])
     asignar_estrellas(vs)
     nuevos = set(u["nuevos"])
     vs.sort(key=lambda r: (-(r["id"] in nuevos), -r["puntaje"], r["total"] or 0))
@@ -1935,10 +2011,12 @@ def main():
     if caros:  # la admin leída de la ficha los dejó por encima del tope
         descartes["precio (admin de la ficha)"] = len(caros)
         unicos = [r for r in unicos if r not in caros]
+    rescatar_favoritos(unicos, avisos, marcas)
     asignar_distancias(unicos, cfg)
     verificar_ubicacion(unicos, cfg)
     tiempos_ruta(unicos, avisos, cfg)
     unicos, desc_finales = filtros_finales(unicos, cfg)
+    perfil_y_pico(unicos, cfg)
     descartes.update(desc_finales)
     nuevos, bajas = set(), set()
     for r in unicos:

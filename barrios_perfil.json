@@ -1,0 +1,302 @@
+{
+ "nota": "Perfil por zona y sector: función, ambiente, qué tener en cuenta y acceso en hora pico. Es conocimiento general (no medido) y conviene validarlo en la visita. Los minutos extra son estimados por cruzar el río, subir lomas o pasar corredores que se congestionan; se suman al tiempo de hora pico. El estrato típico no sale de aquí: lo calcula arriendos.py con la mediana de los avisos del barrio.",
+ "fuentes": [
+  "Seguridad: el SISC publica hurtos por barrio solo hasta 2018 (MEData); los datos recientes vienen por comuna o por municipio. Envigado e Itagüí no publican datos por barrio.",
+  "Medellín, La Candelaria (Centro) suele encabezar los hurtos a personas en las cifras de la ciudad."
+ ],
+ "zonas": {
+  "El Poblado": {
+   "funcion": "residencial y mixto",
+   "vida": "comercio, restaurantes y oficinas a lo largo de la Av. El Poblado",
+   "ojo": "hurto de celulares en la calle, sobre todo de noche y en zonas turísticas",
+   "acceso": "lado del río de CC Oviedo, sin cruzar puentes",
+   "extra_am": 0,
+   "extra_pm": 0
+  },
+  "San Diego": {
+   "funcion": "mixto residencial y comercial",
+   "vida": "centros comerciales, colegios y la Av. Las Vegas",
+   "ojo": "mucho movimiento en la Av. Las Vegas y la 33; de noche, calles de oficinas solas",
+   "acceso": "por la Av. Las Vegas o la Regional, sin cruzar el río",
+   "extra_am": 1,
+   "extra_pm": 2
+  },
+  "Envigado": {
+   "funcion": "residencial",
+   "vida": "vida de barrio, con comercio alrededor del parque principal",
+   "ojo": "el municipio reporta hurtos a la baja, pero no publica datos por barrio",
+   "acceso": "por la Av. Las Vegas o El Poblado, que se congestionan en la salida hacia Medellín",
+   "extra_am": 2,
+   "extra_pm": 2
+  },
+  "Belén": {
+   "funcion": "residencial",
+   "vida": "comercio barrial sobre la 30, la 76 y la 80",
+   "ojo": "hay que confirmar el sector exacto: Belén es grande y cambia mucho de una cuadra a otra",
+   "acceso": "cruza el río (puentes de la 4 Sur, la Calle 10 o la Aguacatala) y la Av. 80, que en pico son cuellos de botella",
+   "extra_am": 3,
+   "extra_pm": 5,
+   "cruza_rio": true
+  },
+  "Guayabal": {
+   "funcion": "mixto residencial e industrial",
+   "vida": "bodegas, talleres y tránsito pesado de camiones por la Av. Guayabal; ruido del aeropuerto Olaya Herrera",
+   "ojo": "calles industriales solas de noche",
+   "acceso": "cruza el río por la 4 Sur, la Calle 10 o la Aguacatala; queda cerca de los puentes",
+   "extra_am": 2,
+   "extra_pm": 4,
+   "cruza_rio": true
+  },
+  "Itagüí": {
+   "funcion": "mixto residencial, comercial e industrial",
+   "vida": "comercio denso en el centro y bodegas en la zona industrial",
+   "ojo": "el municipio reporta hurtos a la baja (primer semestre de 2025), pero no publica datos por barrio",
+   "acceso": "por la Autopista Sur o la Av. Guayabal, cruzando el río; ambas se congestionan en pico",
+   "extra_am": 4,
+   "extra_pm": 6,
+   "cruza_rio": true
+  },
+  "Barrio Colombia / Cerro Nutibara": {
+   "funcion": "mixto: industrial y de rumba en Barrio Colombia, residencial en Conquistadores y San Joaquín",
+   "vida": "bodegas y discotecas cerca de la 10 y la 30; Conquistadores y San Joaquín, junto a Laureles, son tranquilos",
+   "ojo": "de noche, la zona de bodegas y discotecas queda sola o con mucho ruido",
+   "acceso": "Conquistadores y San Joaquín cruzan el río; Barrio Colombia no",
+   "extra_am": 3,
+   "extra_pm": 5
+  },
+  "Centro": {
+   "funcion": "comercial",
+   "vida": "mucho comercio y gente de día; de noche se vacía",
+   "ojo": "suele ser donde más hurtos a personas se registran en Medellín",
+   "acceso": "por la Av. Oriental o la Regional, ambas muy cargadas en pico",
+   "extra_am": 3,
+   "extra_pm": 5
+  }
+ },
+ "sectores": [
+  {
+   "zona": "El Poblado",
+   "barrios": [
+    "provenza",
+    "manila",
+    "parque lleras",
+    "lleras"
+   ],
+   "funcion": "rumba y turismo",
+   "vida": "bares, restaurantes y hoteles; ruido hasta tarde los fines de semana",
+   "ojo": "hurtos y casos de escopolamina reportados en la zona rosa; ruido nocturno"
+  },
+  {
+   "zona": "El Poblado",
+   "barrios": [
+    "patio bonito",
+    "la aguacatala",
+    "aguacatala",
+    "santa maria de los angeles",
+    "castropol",
+    "alejandria",
+    "villa carlota",
+    "astorga",
+    "lalinde",
+    "la florida",
+    "el diamante no.2",
+    "el diamante no. 2"
+   ],
+   "funcion": "residencial y mixto",
+   "vida": "cerca de Oviedo, del metro de la Aguacatala y de comercio; se puede hacer mucho a pie",
+   "acceso": "muy cerca de CC Oviedo, casi sin trancón propio",
+   "extra_am": 0,
+   "extra_pm": 0
+  },
+  {
+   "zona": "El Poblado",
+   "barrios": [
+    "los balsos",
+    "el tesoro",
+    "altos del poblado",
+    "loma de san julian",
+    "san lucas",
+    "los naranjos",
+    "simesa",
+    "via las palmas",
+    "las palmas"
+   ],
+   "funcion": "residencial alto, en loma",
+   "vida": "unidades cerradas y poca vida a pie; se depende del carro",
+   "ojo": "calles solas de noche",
+   "acceso": "se baja por las transversales o por Las Palmas, que se represan en la hora pico",
+   "extra_am": 3,
+   "extra_pm": 4
+  },
+  {
+   "zona": "El Poblado",
+   "barrios": [
+    "ciudad del rio"
+   ],
+   "funcion": "residencial nuevo",
+   "vida": "edificios nuevos alrededor del parque y del Museo de Arte Moderno",
+   "ojo": "el borde con el río y la zona industrial queda solo de noche",
+   "acceso": "junto a la Av. Regional, sin cruzar el río",
+   "extra_am": 1,
+   "extra_pm": 2
+  },
+  {
+   "zona": "Belén",
+   "barrios": [
+    "loma de los bernal",
+    "rodeo alto",
+    "la mota",
+    "la hondonada",
+    "diego echavarria"
+   ],
+   "funcion": "residencial en loma",
+   "vida": "unidades cerradas grandes con piscina y portería; mucho proyecto nuevo en Rodeo Alto",
+   "ojo": "las lomas son empinadas y casi nada queda a pie; en Rodeo Alto, el borde con lo rural",
+   "acceso": "baja a la 80 y cruza el río: es lo más pesado en hora pico",
+   "extra_am": 4,
+   "extra_pm": 7
+  },
+  {
+   "zona": "Guayabal",
+   "barrios": [
+    "cristo rey",
+    "shellmar",
+    "santa fe",
+    "la colina"
+   ],
+   "funcion": "residencial",
+   "vida": "residencial dentro de Guayabal, con vida de barrio",
+   "acceso": "cerca de la Calle 10 y de la 4 Sur",
+   "extra_am": 2,
+   "extra_pm": 3
+  },
+  {
+   "zona": "Itagüí",
+   "barrios": [
+    "zona industrial 1",
+    "comuna 1"
+   ],
+   "funcion": "industrial",
+   "vida": "bodegas y fábricas, con algunos conjuntos nuevos",
+   "ojo": "muy solo de noche y los fines de semana"
+  },
+  {
+   "zona": "Itagüí",
+   "barrios": [
+    "suramerica",
+    "ditaires",
+    "simon bolivar",
+    "las vegas",
+    "viviendas del sur",
+    "santa maria la nueva",
+    "villa paula",
+    "primavera",
+    "fatima"
+   ],
+   "funcion": "residencial",
+   "vida": "conjuntos y vida de barrio"
+  },
+  {
+   "zona": "Envigado",
+   "barrios": [
+    "loma del escobero",
+    "escobero",
+    "el esmeraldal",
+    "loma del esmeraldal",
+    "loma de las brujas",
+    "las brujas",
+    "loma del atravesado",
+    "loma del barro",
+    "cumbres",
+    "alto de misael",
+    "el salado"
+   ],
+   "funcion": "residencial en loma",
+   "vida": "unidades cerradas con zonas verdes; se depende del carro",
+   "ojo": "vías de una sola salida, que en pico hacen fila",
+   "acceso": "bajar la loma suma minutos en la mañana",
+   "extra_am": 3,
+   "extra_pm": 3
+  },
+  {
+   "zona": "Envigado",
+   "barrios": [
+    "zona centro",
+    "la paz",
+    "mesa",
+    "la mesa",
+    "el portal"
+   ],
+   "funcion": "mixto, con comercio",
+   "vida": "cerca del parque de Envigado, con comercio y restaurantes; ruido algunas noches",
+   "ojo": "hurtos en el comercio del centro"
+  },
+  {
+   "zona": "Envigado",
+   "barrios": [
+    "zuniga",
+    "jardines",
+    "la abadia",
+    "uribe angel",
+    "pontevedra",
+    "camino verde"
+   ],
+   "funcion": "residencial",
+   "vida": "tranquilo, con conjuntos y algo de comercio cerca",
+   "acceso": "Zúñiga y Jardines están pegados a Las Vegas y la Aguacatala",
+   "extra_am": 1,
+   "extra_pm": 1
+  },
+  {
+   "zona": "Envigado",
+   "barrios": [
+    "el dorado",
+    "la magnolia",
+    "san rafael",
+    "alcala",
+    "la mina",
+    "los naranjos",
+    "las casitas",
+    "las flores",
+    "san jose",
+    "el trianon",
+    "trianon",
+    "las antillas",
+    "la pradera",
+    "mayorca",
+    "la cuenca",
+    "senorial",
+    "la inmaculada",
+    "el chingui",
+    "las cometas",
+    "la sebastiana",
+    "villa grande"
+   ],
+   "funcion": "residencial tradicional",
+   "vida": "barrios de casas y edificios bajos, con tiendas y vida de cuadra"
+  },
+  {
+   "zona": "Barrio Colombia / Cerro Nutibara",
+   "barrios": [
+    "conquistadores",
+    "los conquistadores",
+    "san joaquin"
+   ],
+   "funcion": "residencial",
+   "vida": "tranquilo, junto a Laureles, con buen comercio a pie",
+   "acceso": "cruza el río por la 33 o la 30",
+   "extra_am": 3,
+   "extra_pm": 5
+  },
+  {
+   "zona": "Centro",
+   "barrios": [
+    "la candelaria",
+    "centro"
+   ],
+   "funcion": "comercial",
+   "vida": "muy comercial de día",
+   "ojo": "zona con muchos hurtos a personas, sobre todo de noche"
+  }
+ ]
+}

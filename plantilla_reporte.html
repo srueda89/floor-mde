@@ -59,6 +59,8 @@ main{max-width:1280px;margin:0 auto;padding:16px;display:grid;grid-template-colu
 .chip.falta{background:transparent;border:1px dashed currentColor;opacity:.6}
 .dist{color:var(--ink)}
 .est{color:var(--ink);font-size:12px}
+.pico{color:var(--ink);font-size:12px}
+.perfil div{margin:2px 0}.perfil small{color:var(--muted)}
 .dudosa{color:var(--new);font-size:12px}
 [hidden]{display:none!important}
 .tabs{display:flex;gap:4px;flex-basis:100%}
@@ -67,6 +69,11 @@ main{max-width:1280px;margin:0 auto;padding:16px;display:grid;grid-template-colu
 .vista{max-width:1280px;margin:0 auto;padding:16px}
 #mapa{height:72vh;border-radius:12px;border:1px solid var(--line)}
 .mapnote{color:var(--muted);font-size:12px}
+.share{display:inline-flex;gap:6px;flex-wrap:wrap}
+.mapctl{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:0 0 8px;font-size:13px}
+.mapctl select{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font:inherit;font-size:13px}
+.leyenda{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;color:var(--muted);font-size:12px}
+.leyenda i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-3px;margin-right:4px}
 .tw{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
 .tw table{border-collapse:collapse;font-size:13px}
 .tw th{position:sticky;left:0;background:var(--panel);text-align:left;color:var(--muted);font-weight:500;white-space:nowrap}
@@ -149,6 +156,7 @@ main{max-width:1280px;margin:0 auto;padding:16px;display:grid;grid-template-colu
         <option value="puntaje">Mejor puntaje (nuevos primero)</option>
         <option value="estrellas">Más estrellas</option>
         <option value="cerca">Más cerca de la referencia</option>
+        <option value="pico">Más cerca en hora pico (tarde)</option>
       </optgroup>
       <optgroup label="Precio">
         <option value="precio">Precio: menor a mayor</option>
@@ -167,6 +175,11 @@ main{max-width:1280px;margin:0 auto;padding:16px;display:grid;grid-template-colu
     </select></label>
   <button class="btn reset" id="limpiar" title="Volver todos los filtros y el orden a como estaban al abrir">↺ Reset</button>
   <span id="count"></span>
+  <span class="share">
+    <button class="btn" id="links10" title="Copia los primeros 10 de lo que se ve ahora (mismos filtros y orden), con precio, m², barrio, minutos y link">Copiar 10 links</button>
+    <button class="btn" id="wa10" title="Abre WhatsApp con los mismos 10 links para mandártelos o pasarlos a otro dispositivo">Enviar 10 por WhatsApp</button>
+    <button class="btn" id="share10" hidden>Compartir</button>
+  </span>
   <div class="tabs" role="tablist">
     <button class="tab on" data-vista="tarjetas" role="tab">Tarjetas</button>
     <button class="tab" data-vista="mapa" role="tab">Mapa</button>
@@ -238,7 +251,23 @@ main{max-width:1280px;margin:0 auto;padding:16px;display:grid;grid-template-colu
   </div>
 </section>
 <main id="grid"></main>
-<section id="mapaWrap" class="vista" hidden><div id="mapa"></div><p class="mapnote">Círculos: 1,2 km y 5 km alrededor de la referencia. Dorado = favorito, verde = zona vigilada. Muestra los avisos de los filtros actuales.</p></section>
+<section id="mapaWrap" class="vista" hidden>
+  <div class="mapctl">
+    <label>Mapa de calor <select id="calor">
+      <option value="">Ninguno</option>
+      <option value="total">Precio total (con admin)</option>
+      <option value="pm2">Precio por m²</option>
+      <option value="area">Área (m²)</option>
+      <option value="pico">Minutos en hora pico (tarde)</option>
+      <option value="carro">Minutos en carro (sin pico)</option>
+      <option value="estrato">Estrato</option>
+      <option value="puntaje">Puntaje</option>
+      <option value="n">Cantidad de avisos</option>
+    </select></label>
+    <label><input type="checkbox" id="puntos" checked> Mostrar avisos</label>
+    <div class="leyenda" id="leyenda"></div>
+  </div>
+  <div id="mapa"></div><p class="mapnote">Círculos: 1,2 km y 5 km alrededor de la referencia. Dorado = favorito, verde = zona vigilada. Muestra los avisos de los filtros actuales. El mapa de calor junta los avisos en celdas de ~500 m y pinta la mediana de cada celda (mínimo 2 avisos); pasa el mouse por una celda para ver el detalle.</p></section>
 <section id="comp" class="vista" hidden></section>
 <section class="segtools"><button class="btn" id="exportar">Exportar seguimiento</button>
   <label class="btn">Importar seguimiento<input type="file" id="importar" accept="application/json" hidden></label>
@@ -262,6 +291,19 @@ function distTxt(d) {
   if (d.min_carro != null)
     return `${ap}${d.min_carro} min en carro · ${d.min_pie ?? '?'} min a pie a ${REF.nombre} (${kmTxt})${esPie(d) ? ' · a pie' : esCarro(d) ? '' : ' · lejos'}`;
   return `${ap}${kmTxt} de ${REF.nombre} · ${esPie(d) ? 'a pie' : esCarro(d) ? '≤15 min en carro' : 'lejos'}`;
+}
+const HP = () => RT().hora_pico || {};
+function picoTxt(d) {
+  if (d.min_pico_am == null) return '';
+  const ex = d.perfil && (d.perfil.extra_am || d.perfil.extra_pm) ? `, incluye +${d.perfil.extra_am || 0}/+${d.perfil.extra_pm || 0} min de la zona` : '';
+  return `Hora pico: ${HP().franja_am || '7:00'} ≈ ${d.min_pico_am} min · ${HP().franja_pm || '18:00'} ≈ ${d.min_pico_pm} min${ex}`;
+}
+function perfilHtml(d) {
+  const p = d.perfil; if (!p) return '';
+  const est = p.estrato_tipico ? ` · estrato típico ${p.estrato_tipico} (${p.n_estrato} avisos)` : '';
+  const filas = [['Ambiente', p.vida], ['Ojo', p.ojo], ['Acceso', p.acceso]].filter(([, v]) => v)
+    .map(([l, v]) => `<div><b>${l}:</b> ${esc(v)}</div>`).join('');
+  return `<details class="desc perfil"><summary>Barrio: ${esc(p.funcion || '?')}${esc(est)}</summary>${filas}<small>Conocimiento general, no medido: validarlo en la visita.</small></details>`;
 }
 function rutaUrl(d) {
   const p = d.lat && d.lon ? [d.lat, d.lon] : d.punto;
@@ -426,6 +468,7 @@ function render() {
     puntaje: (a, b) => (b.nuevo - a.nuevo) || (b.puntaje - a.puntaje),
     estrellas: (a, b) => (b.estrellas || 0) - (a.estrellas || 0) || b.puntaje - a.puntaje,
     cerca: (a, b) => (a.min_carro ?? (a.dist_km ?? 99) * 4) - (b.min_carro ?? (b.dist_km ?? 99) * 4),
+    pico: (a, b) => (a.min_pico_pm ?? 999) - (b.min_pico_pm ?? 999),
     precio: (a, b) => a.total - b.total,
     precio_d: (a, b) => b.total - a.total,
     pm2: (a, b) => pm2(a) - pm2(b),
@@ -464,11 +507,14 @@ function card(d) {
       <div class="where">${esc(d.barrio || d.zona)} <span>· ${esc(d.zona)} · ${esc(d.tipo)}</span></div>
       <div class="specs">${esc(specs)}</div>
       ${distTxt(d) ? `<div class="specs dist">${esc(distTxt(d))}</div>` : ''}
+      ${picoTxt(d) ? `<div class="specs pico" title="TomTom 2025 para Medellín (×${HP().factor_am} en la mañana, ×${HP().factor_pm} en la tarde sobre el tiempo sin tráfico) más los minutos extra estimados de la zona. Para confirmarlo, abre la ruta en Google Maps a esa hora.">${esc(picoTxt(d))}</div>` : ''}
+      ${d.rescatado ? `<div class="specs dudosa">★ Favorito que no salió en el listado del portal; revisado en vivo el ${esc(d.rescatado.slice(8, 10) + '/' + d.rescatado.slice(5, 7))}: sigue publicado. Los datos son de la última vez que salió.</div>` : ''}
       ${d.ubic_dudosa ? `<div class="specs dudosa">⚠ Dice ${esc(d.ubic_dudosa.dice)}, pero el pin del mapa queda a ${d.ubic_dudosa.km} km de ese barrio. Confirma la dirección; los minutos usan el peor de los dos puntos${d.min_carro_pin != null && d.min_carro_alt != null ? ` (pin ${d.min_carro_pin} min · barrio ${d.min_carro_alt} min)` : ''}.</div>` : ''}
       ${d.direccion ? `<div class="specs">${esc(d.direccion)}</div>` : ''}
       <div class="chips">${esCerca2(d) ? `<span class="chip top">≤ ${REF.cercania_km || 2} km</span>` : ''}${d.features.map(f => `<span class="chip ${TOP.has(f) ? 'top' : ''}">${esc(f)}</span>`).join('')}${OBLIG.filter(f => !d.features.includes(f)).map(f => `<span class="chip falta">${esc(f)} ?</span>`).join('')}</div>
       ${d.nota ? `<div class="nota">${esc(d.nota)}</div>` : ''}
       ${estimacion(d) ? `<div class="specs est">${esc(estimacion(d))}</div>` : ''}
+      ${perfilHtml(d)}
       ${d.resumen ? `<details class="desc"><summary>Descripción</summary>${esc(d.resumen)}</details>` : ''}
       <div class="contact">${d.contacto ? `<span>${esc(d.contacto)}${d.wa_origen === 'inmobiliaria' ? ' · WhatsApp general de la inmobiliaria' : ''}</span>` : ''}
         ${waNum(d.whatsapp) ? `<a class="btn wa" href="https://wa.me/${waNum(d.whatsapp)}?text=${encodeURIComponent(mensaje(d))}" target="_blank" rel="noopener">Pedir cotización por WhatsApp</a>` : ''}
@@ -570,6 +616,8 @@ function pintarMapa(xs) {
   setTimeout(() => MAPA.invalidateSize(), 50);
   if (CAPA) CAPA.remove();
   CAPA = L.layerGroup().addTo(MAPA);
+  pintarCalor(xs);
+  if (!$('#puntos').checked) return;
   for (const d of xs) {
     const p = d.lat && d.lon ? [d.lat, d.lon] : d.punto;
     if (!p) continue;
@@ -578,6 +626,94 @@ function pintarMapa(xs) {
       .bindPopup(`<b>${fmt(d.total)}</b> · ${d.area ? Math.round(d.area) + ' m²' : 'm² ?'}<br>${esc(d.barrio || d.zona)} · ${esc(d.tipo)}<br>${esc(distTxt(d))}<br>
         ${waNum(d.whatsapp) ? `<a href="https://wa.me/${waNum(d.whatsapp)}?text=${encodeURIComponent(mensaje(d))}" target="_blank" rel="noopener">WhatsApp</a> · ` : ''}<a href="${esc(d.url)}" target="_blank" rel="noopener">Ver aviso</a>`);
   }
+}
+
+// ---- mapa de calor: celdas de ~500 m con la mediana de la métrica (no densidad: "caro" no se confunde con "muchos avisos")
+const CALOR = {
+  total: { t: 'Precio total', v: d => d.total, f: v => fmt(v) },
+  pm2: { t: 'Precio por m²', v: d => d.total && d.area ? d.total / d.area : null, f: v => fmt(v) + '/m²' },
+  area: { t: 'Área', v: d => d.area, f: v => Math.round(v) + ' m²' },
+  pico: { t: 'Hora pico (tarde)', v: d => d.min_pico_pm, f: v => Math.round(v) + ' min' },
+  carro: { t: 'Carro sin pico', v: d => d.min_carro, f: v => Math.round(v) + ' min' },
+  estrato: { t: 'Estrato', v: d => d.estrato, f: v => String(Math.round(v * 2) / 2).replace('.', ',') },
+  puntaje: { t: 'Puntaje', v: d => d.puntaje, f: v => String(Math.round(v * 10) / 10).replace('.', ',') },
+  n: { t: 'Avisos', v: () => 1, f: v => String(Math.round(v)) },
+};
+// rampa secuencial azul (claro = poco, oscuro = mucho); en modo oscuro se invierte para que "mucho" sea lo que más resalta
+const RAMPA_CLARO = ['#cde2fb', '#86b6ef', '#3987e5', '#1c5cab', '#0d366b'];
+const RAMPA_OSCURO = ['#184f95', '#256abf', '#3987e5', '#6da7ec', '#b7d3f6'];
+const mediana = a => { const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+function pintarCalor(xs) {
+  const k = $('#calor').value, M = CALOR[k], ley = $('#leyenda');
+  if (!M) { ley.innerHTML = ''; return; }
+  const paso = 0.0045, celdas = new Map();
+  for (const d of xs) {
+    const p = d.lat && d.lon ? [d.lat, d.lon] : d.punto, v = M.v(d);
+    if (!p || v == null || isNaN(v)) continue;
+    const key = Math.floor(p[0] / paso) + ',' + Math.floor(p[1] / paso);
+    if (!celdas.has(key)) celdas.set(key, []);
+    celdas.get(key).push([v, d]);
+  }
+  const minN = k === 'n' ? 1 : 2;
+  const cs = [...celdas].filter(([, a]) => a.length >= minN).map(([key, a]) => {
+    const [i, j] = key.split(',').map(Number);
+    return { i, j, a, val: k === 'n' ? a.length : mediana(a.map(x => x[0])) };
+  });
+  if (!cs.length) { ley.textContent = 'Sin celdas con datos suficientes para estos filtros.'; return; }
+  const vals = cs.map(c => c.val).sort((x, y) => x - y);
+  // hasta 5 bandas por quintiles; con pocos valores distintos, menos bandas (sin rangos repetidos)
+  const nb = Math.min(5, new Set(vals).size);
+  const cortes = [...new Set(Array.from({ length: nb - 1 }, (_, i) => vals[Math.floor((i + 1) / nb * vals.length)]))];
+  const base = window.matchMedia('(prefers-color-scheme: dark)').matches ? RAMPA_OSCURO : RAMPA_CLARO;
+  const rampa = cortes.length + 1 >= 5 ? base : Array.from({ length: cortes.length + 1 }, (_, i) => base[cortes.length ? Math.round(i * 4 / cortes.length) : 2]);
+  const bin = v => cortes.filter(c => v > c).length;
+  const g = paso * 0.04;  // pequeño espacio entre celdas
+  for (const c of cs) {
+    const b = [[c.i * paso + g, c.j * paso + g], [(c.i + 1) * paso - g, (c.j + 1) * paso - g]];
+    const precios = c.a.map(x => x[1].total).filter(Boolean);
+    const zonas = [...new Set(c.a.map(x => x[1].barrio || x[1].zona))].slice(0, 3).join(', ');
+    L.rectangle(b, { weight: 0, fillColor: rampa[bin(c.val)], fillOpacity: .62 }).addTo(CAPA)
+      .bindTooltip(`<b>${esc(M.t)}: ${esc(M.f(c.val))}</b>${k === 'n' ? '' : ' (mediana)'}<br>${c.a.length} avisos · ${esc(zonas)}${precios.length ? `<br>precio ${fmt(Math.min(...precios))} – ${fmt(Math.max(...precios))}` : ''}`, { sticky: true });
+  }
+  const lims = [vals[0], ...cortes, vals[vals.length - 1]];
+  ley.innerHTML = `<span>${esc(M.t)}${k === 'n' ? '' : ' (mediana por celda)'}:</span>` + rampa.map((col, i) =>
+    `<span><i style="background:${col}"></i>${lims[i] === lims[i + 1] ? esc(M.f(lims[i])) : `${esc(M.f(lims[i]))} – ${esc(M.f(lims[i + 1]))}`}</span>`).join('') + `<span>· ${cs.length} celdas</span>`;
+}
+['#calor', '#puntos'].forEach(s => $(s).addEventListener('change', () => pintarMapa(ULTIMOS)));
+
+// ---- top 10 de lo que se ve: copiar, WhatsApp o compartir
+function filtrosTxt() {
+  const partes = [];
+  CAMPOS().forEach((c, i) => {
+    if (c.id === 'orden' || (c.type === 'checkbox' ? c.checked : c.value) === DEFAULTS[i]) return;
+    const lab = c.closest('label');
+    const nombre = lab ? [...lab.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(' ').trim() : '';
+    if (c.type === 'checkbox') partes.push(nombre || c.id);
+    else if (c.tagName === 'SELECT') partes.push(`${nombre} ${c.options[c.selectedIndex].text}`.trim());
+    else partes.push(`${nombre || 'búsqueda'} "${c.value}"`);
+  });
+  return partes;
+}
+function top10Txt(n = 10) {
+  const xs = ULTIMOS.slice(0, n), orden = $('#orden').options[$('#orden').selectedIndex].text, fs = filtrosTxt();
+  const cab = `Arriendos MDE · ${new Date().toLocaleDateString('es-CO')} · ${xs.length} de ${ULTIMOS.length} · orden: ${orden}${fs.length ? ' · filtros: ' + fs.join('; ') : ''}`;
+  const filas = xs.map((d, i) => {
+    const m = [fmt(d.total), d.area ? Math.round(d.area) + ' m²' : 'm² ?', d.habs != null ? d.habs + ' hab' : null,
+      `${d.barrio || d.zona} (${d.zona})`,
+      d.min_carro != null ? `${d.min_carro} min carro` + (d.min_pico_am != null ? `, pico ${d.min_pico_am}/${d.min_pico_pm}` : '') : null,
+      d.estrellas ? '★'.repeat(d.estrellas) : null].filter(Boolean).join(' · ');
+    return `${i + 1}. ${m}\n${d.url}`;
+  });
+  return cab + '\n\n' + filas.join('\n\n');
+}
+$('#links10').addEventListener('click', async e => {
+  const b = e.currentTarget, t = b.textContent, ok = await copiar(top10Txt());
+  b.textContent = ok ? '✓ Copiados' : 'No se pudo copiar'; setTimeout(() => { b.textContent = t; }, 1800);
+});
+$('#wa10').addEventListener('click', () => window.open('https://wa.me/?text=' + encodeURIComponent(top10Txt()), '_blank', 'noopener'));
+if (navigator.share) {
+  $('#share10').hidden = false;
+  $('#share10').addEventListener('click', () => navigator.share({ title: 'Arriendos MDE', text: top10Txt() }).catch(() => {}));
 }
 
 function pintarComparador() {
@@ -595,6 +731,8 @@ function pintarComparador() {
     ['Hab / baños', d => `${d.habs ?? '?'} / ${d.banos ?? '?'}`],
     ['Estrato', d => d.estrato ?? '?'],
     ['A ' + (REF.nombre || 'referencia'), d => esc(d.min_carro != null ? `${d.min_carro} min carro · ${d.min_pie ?? '?'} a pie` : d.dist_km != null ? d.dist_km.toFixed(1) + ' km' : '?')],
+    ['Hora pico', d => d.min_pico_am != null ? `${HP().franja_am || '7:00'} ≈ ${d.min_pico_am} min<br>${HP().franja_pm || '18:00'} ≈ ${d.min_pico_pm} min` : '?'],
+    ['Perfil del barrio', d => d.perfil ? `${esc(d.perfil.funcion || '')}${d.perfil.estrato_tipico ? ` · estrato típico ${d.perfil.estrato_tipico}` : ''}${d.perfil.ojo ? `<br><small>Ojo: ${esc(d.perfil.ojo)}</small>` : ''}` : '?'],
     ...['unidad cerrada', 'parqueadero', 'nevera', 'lavadora', 'ascensor', 'piso alto', 'tranquilo', 'remodelado', 'amoblado (negociable)'].map(f => [f[0].toUpperCase() + f.slice(1), d => si(d, f)]),
     ['Estado', d => esc((ESTADOS.find(([v]) => v === (seg(d.id).estado || '')) || [, ''])[1])],
     ['Nota', d => esc(seg(d.id).nota || '')],

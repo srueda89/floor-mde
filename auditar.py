@@ -64,22 +64,7 @@ def duplicados(vs):
     return [g for g in grupos.values() if len({x["fuente"] for x in g}) > 1 or len(g) > 1]
 
 
-def vivo(r):
-    try:
-        h = a.http_get(r["url"], intentos=1, encoding="latin-1" if r["fuente"] == "espaciourbano" else None)
-    except Exception as e:
-        return f"no abre ({type(e).__name__}: {str(e)[:60]})"
-    plano = re.sub(r"\D", "", h)
-    canon = str(r["canon"] or "")
-    # albertoalvarez trae "no está disponible" en la plantilla aunque el aviso esté activo: ahí solo cuenta el precio
-    if r["fuente"] != "albertoalvarez" and re.search(r"inmueble no encontrado|ya fue arrendado|p[aá]gina no encontrada|ya no est[aá] disponible", h, re.I):
-        return "el portal dice que ya no está disponible"
-    # uribienes y lasvegas (Domus) pintan la ficha con JS: el precio no viene en el HTML, solo se prueba que abra
-    if r["fuente"] in ("uribienes", "lasvegas"):
-        return None
-    if canon and canon not in plano and str(r["total"] or "") not in plano:
-        return f"no encontré el precio {r['canon']:,} en la página"
-    return None
+vivo = a.aviso_vivo  # vive en arriendos.py: también lo usa el rescate de favoritos
 
 
 def estado_vivo(r):

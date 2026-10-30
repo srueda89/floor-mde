@@ -53,7 +53,16 @@
       "activo": true,
       "factor_trafico": 1.5,
       "carro_max_min": 15,
-      "pie_max_min": 20
+      "pie_max_min": 20,
+      "hora_pico": {
+        "nota": "Minutos en hora pico = tiempo sin tráfico de OSRM (min_carro / factor_trafico) × factor de la franja + minutos extra de la zona o sector (barrios_perfil.json, estimados). Factores de TomTom Traffic Index 2025 para Medellín: 66,9 % de congestión; 10 km toman 31 min 25 s en el pico de la mañana y 43 min 10 s en el de la tarde, contra ~17 min 22 s sin tráfico (28 min 59 s / 1,669). Solo informa: el tope de 15 min sigue usando min_carro.",
+        "fuente": "https://www.tomtom.com/traffic-index/medellin-traffic/",
+        "activo": true,
+        "factor_am": 1.81,
+        "factor_pm": 2.48,
+        "franja_am": "7:00",
+        "franja_pm": "18:00"
+      }
     },
     "zonas_preferidas": [
       "San Diego"

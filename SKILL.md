@@ -19,6 +19,7 @@ Todo vive en la carpeta de este `SKILL.md` (en adelante, **la carpeta**). Solo n
 | `whatsapp.py` | Arma `reportes/whatsapp.html`: un chat por número (avisos de la misma inmobiliaria juntos) con "Abrir chat" en WhatsApp Web y el mensaje de cotización escrito. Elige favoritos del seguimiento exportado, luego `marcas.json`, luego el top N. El envío lo hace el usuario |
 | `auditar.py` | Cobertura por fuente, incoherencias, duplicados y muestra en vivo contra el aviso publicado |
 | `validar_ubicacion.py` | Avisos cuyo barrio no cuadra con el pin del mapa |
+| `barrios_perfil.json` | Perfil por zona y sector (función, ambiente, "ojo", acceso y minutos extra en hora pico). Conocimiento general, no medido: se edita a mano |
 | `carros.py` / `carros.json` | Aparte, interno: comparador de carros (fichas y precios de lista investigados a mano en `carros.json`, usados y nuevos de CarroYa, retoma del carro propio) → `reportes/carros.html`. `python -I carros.py [--abrir] [--regenerar]` |
 | `ESTADO.md` | Bitácora: decisiones, hallazgos y pendientes. Leerla antes de cambios grandes y anotar ahí lo nuevo |
 
