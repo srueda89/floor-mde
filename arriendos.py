@@ -9,6 +9,7 @@ Uso:
 Solo stdlib. Config en config.json; marcas (descartados/favoritos/notas) en data/marcas.json.
 """
 import argparse
+import base64
 import csv
 import datetime as dt
 import html
@@ -284,7 +285,9 @@ def _m2_item(r, zona):
         telefono=r.get("contactPhone") or None,
         id=f"metrocuadrado:{r.get('midinmueble')}", fuente="metrocuadrado", url="https://www.metrocuadrado.com" + (r.get("link") or ""),
         titulo=r.get("title") or "", tipo=tipo_norm((r.get("mtipoinmueble") or {}).get("nombre")), zona=zona,
-        barrio=(r.get("mbarrio") or "").title(), comuna=(r.get("mnombrecomunbarrio") or "").title(),
+        # 03/11: varios avisos traen mbarrio "NA": el barrio real va en mnombrecomunbarrio
+        barrio=((r.get("mbarrio") or "") if norm(r.get("mbarrio") or "") not in ("na", "n a", "n/a", "") else (r.get("mnombrecomunbarrio") or "")).title(),
+        comuna=(r.get("mnombrecomunbarrio") or "").title(),
         canon=canon, admin=admin, area=to_float(r.get("areaprivada")) or to_float(r.get("marea")),
         admin_nota="" if admin else "admin no informada",
         habs=to_int(r.get("mnrocuartos")), banos=to_int(r.get("mnrobanos")), parqueaderos=to_int(r.get("mnrogarajes")),
@@ -671,11 +674,24 @@ def _zona_por_texto(texto, mapa):
 ZONA_POR_BARRIO_MDE = {
     "alto de las palmas": "El Poblado", "via las palmas": "El Poblado",  # la loma de Las Palmas no es el barrio Las Palmas
     "san diego": "San Diego", "las palmas": "San Diego", "asomadera": "San Diego",
+    # 03/11: zonas nuevas (Laureles, La América, Robledo, Buenos Aires)
+    "malibu": "Belén",
+    "laureles": "Laureles / Estadio", "estadio": "Laureles / Estadio", "conquistadores": "Laureles / Estadio",
+    "san joaquin": "Laureles / Estadio", "carlos e": "Laureles / Estadio", "bolivariana": "Laureles / Estadio",
+    "los colores": "Laureles / Estadio", "suramericana": "Laureles / Estadio", "velodromo": "Laureles / Estadio",
+    "castellana": "Laureles / Estadio", "acacias": "Laureles / Estadio", "florida nueva": "Laureles / Estadio",
+    "naranjal": "Laureles / Estadio", "las mercedes": "Laureles / Estadio", "lorena": "Laureles / Estadio",
+    "la america": "La América / Floresta", "floresta": "La América / Floresta", "santa lucia": "La América / Floresta",
+    "calasanz": "La América / Floresta", "simon bolivar": "La América / Floresta", "santa monica": "La América / Floresta",
+    "el danubio": "La América / Floresta", "santa teresita": "La América / Floresta", "los pinos": "La América / Floresta",
+    "ferrini": "La América / Floresta", "ferreni": "La América / Floresta",
+    "pilarica": "Robledo / Pilarica", "robledo": "Robledo / Pilarica", "cordoba": "Robledo / Pilarica",
+    "san german": "Robledo / Pilarica", "altamira": "Robledo / Pilarica", "bello horizonte": "Robledo / Pilarica",
+    "buenos aires": "Buenos Aires", "miraflores": "Buenos Aires", "loreto": "Buenos Aires", "gerona": "Buenos Aires",
+    "el salvador": "Buenos Aires", "alejandro echavarria": "Buenos Aires",
     "barrio colombia": "Barrio Colombia / Cerro Nutibara", "santa fe": "Barrio Colombia / Cerro Nutibara",
     "campo amor": "Barrio Colombia / Cerro Nutibara", "villa carlota": "Barrio Colombia / Cerro Nutibara",
     "nutibara": "Barrio Colombia / Cerro Nutibara", "trinidad": "Barrio Colombia / Cerro Nutibara",
-    "santa lucia": "Barrio Colombia / Cerro Nutibara", "conquistadores": "Barrio Colombia / Cerro Nutibara",
-    "san joaquin": "Barrio Colombia / Cerro Nutibara",
     "rodeo alto": "Belén", "belen": "Belén", "fatima": "Belén", "rosales": "Belén", "diego echavarria": "Belén",
     "las playas": "Belén", "los bernal": "Belén", "hondonada": "Belén", "la mota": "Belén", "los alpes": "Belén",
     "granada": "Belén", "la gloria": "Belén", "el rincon": "Belén", "nueva villa": "Belén", "san bernardo": "Belén",
@@ -691,7 +707,7 @@ ZONA_POR_BARRIO_MDE = {
     "loma del indio": "El Poblado", "balsos": "El Poblado", "naranjos": "El Poblado", "los parra": "El Poblado",
     "manila": "El Poblado", "milla de oro": "El Poblado", "patio bonito": "El Poblado", "provenza": "El Poblado",
     "san lucas": "El Poblado", "santa maria de los angeles": "El Poblado", "transversal": "El Poblado",
-    "vizcaya": "El Poblado", "intercontinental": "El Poblado",
+    "vizcaya": "El Poblado", "intercontinental": "El Poblado", "san julian": "El Poblado",
     "centro": "Centro",  # al final: "Centro" de Medellín (Envigado e Itagüí ya salieron por municipio)
 }
 _ZONA_CFG = None
@@ -712,6 +728,10 @@ def _zona_mde(municipio, barrio):
         return "Envigado"
     if "itagui" in norm(municipio):
         return "Itagüí"
+    if "sabaneta" in norm(municipio):
+        return "Sabaneta"
+    if "bello" in norm(municipio) and "horizonte" not in norm(municipio):
+        return "Bello"
     return _zona_por_texto(barrio, ZONA_POR_BARRIO_MDE)
 
 
@@ -1414,6 +1434,201 @@ def fuente_puntopropiedad(cfg, crit):
 
 VISTOS_PREVIOS = set()
 
+AB_BASE = "https://www.airbnb.com.co"
+RE_AB_EMPRESA = re.compile(r"concierge|rental|stays?\b|suites?\b|living|apartments|apartamentos|homes\b|hosting|property|"
+                           r"properties|management|group|\bsas\b|s\.a\.s|inmobiliaria|hotel|hospedaje|alojamientos|\bteam\b|equipo")
+
+
+def _ab_fechas(cfg):
+    """Entrada fija (config o el 1.º del mes siguiente) para que el precio mensual no cambie de un día a otro."""
+    if cfg.get("entrada"):
+        ini = dt.date.fromisoformat(cfg["entrada"])
+    else:
+        hoy = dt.date.today()
+        ini = dt.date(hoy.year + hoy.month // 12, hoy.month % 12 + 1, 1)
+    return ini.isoformat(), (ini + dt.timedelta(days=cfg.get("noches", 30))).isoformat()
+
+
+def _ab_estado(h):
+    """JSON que Airbnb deja en la página (data-deferred-state-0)."""
+    m = re.search(r'<script id="data-deferred-state-0"[^>]*>(.*?)</script>', h, re.S)
+    if not m:
+        raise ValueError("sin data-deferred-state (¿bloqueo o cambio de página?)")
+    return json.loads(m.group(1))
+
+
+def _ab_buscar(o, clave):
+    if isinstance(o, dict):
+        if clave in o:
+            yield o[clave]
+        for v in o.values():
+            yield from _ab_buscar(v, clave)
+    elif isinstance(o, list):
+        for v in o:
+            yield from _ab_buscar(v, clave)
+
+
+def _ab_pesos(s):
+    """'$3,851,775 COP' o '$6,110,000.00 COP' → pesos enteros."""
+    d = re.sub(r"\D", "", re.sub(r"\.\d{2}(?!\d)", "", s or ""))
+    return to_int(d) if d else None
+
+
+def fuente_airbnb(cfg, crit):
+    """Airbnb para un mes de prueba: búsqueda por mapa (la caja de zona partida en cuadros) con estadía de `noches`,
+    precio mensual con descuento y tope `precio_max`. Lo que no trae el listado (parqueadero, anfitrión, m²) lo
+    completa fichas_airbnb() después de los filtros. Coordenadas aproximadas (Airbnb las corre unos cientos de metros)."""
+    z = _zona_cfg()
+    entrada, salida = _ab_fechas(cfg)
+    paso = cfg.get("cuadro_grados", 0.03)
+    vistos, n_pags = set(), 0
+    lat = z["lat_min"]
+    while lat < z["lat_max"]:
+        lon = z["lon_min"]
+        while lon < z["lon_max"]:
+            caja = dict(sw_lat=round(lat, 4), sw_lng=round(lon, 4), ne_lat=round(min(lat + paso, z["lat_max"]), 4),
+                        ne_lng=round(min(lon + paso, z["lon_max"]), 4))
+            cursores, i = [None], 0
+            while i < len(cursores) and i < cfg.get("max_paginas", 15):
+                q = dict(caja, checkin=entrada, checkout=salida, adults=1, currency="COP", search_by_map="true",
+                         search_type="user_map_move", zoom_level=15, price_filter_num_nights=cfg.get("noches", 30),
+                         price_max=cfg.get("precio_max", crit["precio_max"]), min_bedrooms=cfg.get("min_habitaciones", 1))
+                q["room_types[]"] = "Entire home/apt"
+                if cursores[i]:
+                    q["cursor"] = cursores[i]
+                d = _ab_estado(http_get(f"{AB_BASE}/s/Medell%C3%ADn--Antioquia/homes?" + urllib.parse.urlencode(q)))
+                n_pags += 1
+                if i == 0:
+                    cursores += (next(_ab_buscar(d, "paginationInfo"), None) or {}).get("pageCursors", [])[1:]
+                i += 1
+                for it in next(_ab_buscar(d, "searchResults"), []) or []:
+                    r = _ab_item(it, entrada, salida)
+                    if r and r["id"] not in vistos:
+                        vistos.add(r["id"])
+                        yield r
+            lon += paso
+        lat += paso
+    log(f"  airbnb: {len(vistos)} leídos en {n_pags} páginas (entrada {entrada}, {cfg.get('noches', 30)} noches)")
+
+
+def _ab_item(it, entrada, salida):
+    ls = it.get("demandStayListing") or {}
+    try:
+        lid = base64.b64decode(ls.get("id") or "").decode().split(":")[-1]
+    except ValueError:
+        return None
+    if not lid.isdigit():
+        return None
+    pl = (it.get("structuredDisplayPrice") or {}).get("primaryLine") or {}
+    precio = _ab_pesos(pl.get("discountedPrice") or pl.get("price"))
+    antes = _ab_pesos(pl.get("originalPrice"))
+    if pl.get("qualifier") not in (None, "mensual", "por mes", "month"):
+        return None  # precio por noche o total sin mensualizar: no es comparable
+    nombre = (ls.get("description") or {}).get("name", {}).get("localizedStringWithTranslationPreference") or it.get("subtitle") or ""
+    habs = banos = None
+    for m in (it.get("structuredContent") or {}).get("primaryLine") or []:
+        b = norm(m.get("body"))
+        if m.get("type") == "BEDINFO" and "habitacion" in b:
+            habs = to_int(re.match(r"\d+", b).group()) if re.match(r"\d+", b) else habs
+        elif m.get("type") == "BATHROOMINFO" and re.match(r"[\d,.]+", b):
+            banos = to_int(re.match(r"[\d,.]+", b).group())
+    lugar = re.sub(r"^.* en ", "", it.get("eyebrowLocation") or it.get("title") or "")
+    estudio = re.search(r"\b(studio|estudio|aparta ?estudio|monoambiente|loft)\b", norm(f"{it.get('title')} {nombre}"))
+    if estudio and (habs or 0) <= 1:
+        habs = 0
+    coord = (ls.get("location") or {}).get("coordinate") or {}
+    desc_pct = round(100 * (1 - precio / antes)) if precio and antes and antes > precio else 0
+    rating = it.get("avgRatingLocalized") or ""
+    fotos = it.get("contextualPictures") or [{}]
+    return registro(
+        id=f"airbnb:{lid}", fuente="airbnb", url=f"{AB_BASE}/rooms/{lid}?check_in={entrada}&check_out={salida}&adults=1",
+        titulo=f"{it.get('title') or ''} · {nombre}".strip(" ·"), tipo="apartaestudio" if habs == 0 else "apartamento",
+        zona=_zona_mde(lugar, lugar), barrio=lugar, canon=precio, admin=0, area=None, habs=habs, banos=banos,
+        lat=to_float(coord.get("latitude")), lon=to_float(coord.get("longitude")), img=fotos[0].get("picture"),
+        admin_nota=("mes de Airbnb, todo incluido" + (f" · {desc_pct} % de descuento mensual (sin él {pesos(antes)})" if desc_pct else "")
+                    + (f" · ★ {rating}" if rating else "")),
+        features=["Airbnb · mes de prueba"] + (["descuento mensual"] if desc_pct >= 10 else []),
+        amoblado=True, contacto="Anfitrión de Airbnb (mensajes en la plataforma)", descripcion=nombre,
+        ab_descuento=desc_pct, ab_rating=rating)
+
+
+def fichas_airbnb(avisos, cfg):
+    """Completa los de Airbnb que pasaron los filtros con la ficha: parqueadero y demás comodidades, m² de la
+    descripción, anfitrión (particular o empresa) y si habla de largo plazo. Caché en data/cache_airbnb.json (30 días).
+    Zona 'Otra' (Airbnb dice solo 'Medellín'): la del aviso con coordenadas más cercano. Devuelve (pasan, descartes)."""
+    fcfg = cfg["fuentes"].get("airbnb", {})
+    ruta = _cache_ruta("airbnb")
+    cache, leidas = cargar(ruta, {}), 0
+    ref = [(r["lat"], r["lon"], r["zona"]) for r in avisos if r["fuente"] != "airbnb" and r["lat"] and r["zona"] != "Otra"]
+    pasan, descartes = [], {}
+    for r in avisos:
+        if r["fuente"] != "airbnb":
+            pasan.append(r)
+            continue
+        if r["zona"] == "Otra" and ref and r["lat"]:
+            r["zona"] = min(ref, key=lambda x: distancia_km(r["lat"], r["lon"], x[0], x[1]))[2]
+        f = cache.get(r["id"])
+        if not _cache_fresco(f, 30) and leidas < fcfg.get("max_fichas", 80):
+            leidas += 1
+            try:
+                f = dict(_ab_ficha(http_get(r["url"])), leido=dt.date.today().isoformat())
+                cache[r["id"]] = f
+            except Exception as e:
+                log(f"  ficha {r['id']}: {type(e).__name__}: {str(e)[:60]}")
+        if f:
+            r["area"] = r["area"] or f.get("area")
+            r["features"] += [x for x in f["features"] if x not in r["features"]]
+            r["parqueaderos"] = 1 if "parqueadero" in f["features"] else None
+            r["contacto"] = f.get("anfitrion") or r["contacto"]
+            r["resumen"] = f.get("resumen") or r.get("resumen")
+        if r["area"] and r["area"] < cfg["criterios"].get("area_min_duro", 0):
+            descartes["área (ficha de Airbnb)"] = descartes.get("área (ficha de Airbnb)", 0) + 1
+            continue
+        pasan.append(r)
+    if leidas:
+        guardar(ruta, cache)
+        log(f"  fichas de Airbnb leídas: {leidas}")
+    return pasan, descartes
+
+
+def _ab_ficha(h):
+    d = _ab_estado(h)
+    n = next(_ab_buscar(d, "pdpPresentation"))
+    disp = [norm(a["title"]) for g in (n.get("amenities") or {}).get("seeAllAmenitiesGroups") or []
+            for a in g.get("amenities") or [] if a.get("available")]
+    desc = (n.get("descriptions") or {}).get("longDescriptionHtml") or {}
+    desc = html.unescape(re.sub(r"<[^>]+>", " ", desc.get("localizedStringWithTranslationPreference") or ""))
+    texto = norm(desc)
+    reglas = [x.get("type", "") + " " + (x.get("icon") or "") for g in (n.get("rules") or {}).get("groupItems") or []
+              for x in g.get("items") or []]
+    feats = [f for f in detectar_features(desc) if f not in ("parqueadero", "sin parqueadero", "mascotas", "no admite mascotas")]
+    # solo cuenta el parqueadero dentro del edificio; "estacionamiento gratuito en la calle" no
+    if any("estacionamiento" in a and re.search(r"instalaciones|propiedad|garaje|cochera", a) for a in disp):
+        feats.append("parqueadero")
+    for f, claves in (("lavadora", ["lavadora"]), ("nevera", ["refrigerador", "nevera"]), ("ascensor", ["ascensor"]),
+                      ("piscina", ["piscina"]), ("gimnasio", ["gimnasio"]), ("aire acondicionado", ["aire acondicionado"])):
+        if f not in feats and any(any(c in a for c in claves) for a in disp):
+            feats.append(f)
+    if any("SYSTEM_PETS" in x for x in reglas) or any("se admiten mascotas" in a for a in disp):
+        feats.append("mascotas")
+    if re.search(r"largo plazo|long[- ]term|largas? estadias?|varios meses|contrato|monthly|mensual(es)?\b", texto):
+        feats.append("habla de largo plazo")
+    m2 = [to_float(x) for x in re.findall(r"(\d{2,3}(?:[.,]\d+)?)\s*(?:m2|m²|mts2?\b|metros cuadrados|sq ?m\b|square met)", desc, re.I)]
+    m2 = [x for x in m2 if x and 20 <= x <= 400]
+    hi = n.get("hostInfo") or {}
+    pa = hi.get("passportData") or {}
+    cohosts = [c.get("displayFirstName") or "" for c in next(_ab_buscar(d, "cohosts"), None) or []]
+    nombres = [pa.get("name") or ""] + cohosts
+    empresa = bool(RE_AB_EMPRESA.search(norm(" ".join(nombres)))) or (pa.get("ratingCount") or 0) >= 300 or bool(hi.get("isAirbnbManaged"))
+    feats.append("anfitrión empresa" if empresa else "anfitrión particular")
+    anios = (pa.get("timeAsHost") or {}).get("years")
+    anfitrion = (f"Anfitrión: {pa.get('name') or '?'}" + (f" (+ {', '.join(c for c in cohosts if c)})" if any(cohosts) else "")
+                 + f" · {'empresa' if empresa else 'particular'}" + (f" · {anios} años" if anios else "")
+                 + (f" · {pa['ratingCount']} reseñas" if pa.get("ratingCount") else "") + (" · superanfitrión" if pa.get("isSuperhost") else ""))
+    return {"features": feats, "area": max(m2) if m2 else None, "anfitrion": anfitrion,
+            "resumen": re.sub(r"\s+", " ", desc).strip()[:400]}
+
+
 FUENTES = {
     "fincaraiz": fuente_fincaraiz,
     "metrocuadrado": fuente_metrocuadrado,
@@ -1431,6 +1646,7 @@ FUENTES = {
     "duquegiraldo": fuente_duquegiraldo,
     "escala": fuente_escala,
     "puntopropiedad": fuente_puntopropiedad,
+    "airbnb": fuente_airbnb,
 }
 
 # ---------------------------------------------------------------- filtro, puntaje, dedupe
@@ -1515,7 +1731,7 @@ def enriquecer(avisos, previos, cfg):
             r["wa_origen"] = "aviso"
         r["resumen"] = re.sub(r"\s+", " ", r.get("descripcion") or "").strip()[:400] or prev.get("resumen", "")
         texto = norm(" ".join([r["titulo"], r["barrio"], r["comuna"], r["direccion"], r["resumen"], r.get("descripcion") or ""]))
-        if r["amoblado"] and "amoblado (negociable)" not in r["features"]:
+        if r["amoblado"] and r["fuente"] != "airbnb" and "amoblado (negociable)" not in r["features"]:
             r["features"].append("amoblado (negociable)")
         r["vigilada"] = next((k for k in vigilar if k in texto), None)
         if r["vigilada"] and "zona vigilada" not in r["features"]:
@@ -1536,15 +1752,15 @@ def asignar_distancias(avisos, cfg):
     ref = cfg["preferencias"]["referencia"]
     por_barrio, por_zona = {}, {}
     for r in avisos:
-        if r["lat"] and r["lon"]:
-            por_barrio.setdefault(norm(r["barrio"]), []).append((r["lat"], r["lon"]))
+        if r["lat"] and r["lon"] and norm(r["barrio"]) not in ("", "na", "n a"):
+            por_barrio.setdefault((r["zona"], norm(r["barrio"])), []).append((r["lat"], r["lon"]))  # 03/11: por zona y barrio
             por_zona.setdefault(r["zona"], []).append((r["lat"], r["lon"]))
     med = lambda xs: (sorted(x[0] for x in xs)[len(xs) // 2], sorted(x[1] for x in xs)[len(xs) // 2])
     for r in avisos:
         if r["lat"] and r["lon"]:
             punto, aprox = (r["lat"], r["lon"]), False
-        elif len(por_barrio.get(norm(r["barrio"]), [])) >= 3:
-            punto, aprox = med(por_barrio[norm(r["barrio"])]), True
+        elif len(por_barrio.get((r["zona"], norm(r["barrio"])), [])) >= 3:
+            punto, aprox = med(por_barrio[(r["zona"], norm(r["barrio"]))]), True
         else:
             r["dist_km"] = None
             continue
@@ -1669,6 +1885,9 @@ def aviso_vivo(r):
     # uribienes y lasvegas (Domus) pintan la ficha con JS: el precio no viene en el HTML, solo se prueba que abra
     if r["fuente"] in ("uribienes", "lasvegas"):
         return None
+    # airbnb: el precio depende de las fechas y lo pinta JS; solo se prueba que el anuncio abra
+    if r["fuente"] == "airbnb":
+        return None if "data-deferred-state" in h and "/rooms/" in h else "Airbnb no mostró el anuncio"
     if canon and canon not in plano and str(r["total"] or "") not in plano:
         return f"no encontré el precio {r['canon']:,} en la página"
     return None
@@ -1734,10 +1953,15 @@ def filtros_finales(avisos, cfg):
         elif c.get("solo_doble_ambiente") and (r["tipo"] == "apartaestudio" or r["habs"] == 0
                                                or re.search(r"\bloft\b|apartaestudio|aparta estudio|monoambiente", texto_largo)):
             motivo = "no es doble ambiente"
-        elif c.get("requiere_parqueadero") and not ("parqueadero" in f or (r["parqueaderos"] or 0) > 0):
+        elif (c.get("requiere_parqueadero") and r["fuente"] not in c.get("parqueadero_opcional", [])
+              and not ("parqueadero" in f or (r["parqueaderos"] or 0) > 0)):
             motivo = "sin parqueadero confirmado"
         elif c.get("max_min_carro") and (r.get("min_carro") is None or r["min_carro"] > c["max_min_carro"]):
-            motivo = "más de 15 min en carro" if r.get("min_carro") is not None else "sin ruta calculable"
+            motivo = f"más de {c['max_min_carro']} min en carro" if r.get("min_carro") is not None else "sin ruta calculable"
+        elif c.get("estrato_min") and r.get("estrato") and r["estrato"] < c["estrato_min"]:
+            motivo = "estrato bajo"
+        elif any(b in norm(f"{r['barrio']} {r['comuna']}") for b in c.get("excluir_barrios", [])):
+            motivo = "barrio excluido"
         if motivo:
             descartes[motivo] = descartes.get(motivo, 0) + 1
         else:
@@ -1746,7 +1970,12 @@ def filtros_finales(avisos, cfg):
 
 
 def asignar_estrellas(avisos):
-    """1 a 5 estrellas según el puesto por puntaje: top 5 % = 5, siguiente 10 % = 4, 20 % = 3, 30 % = 2, resto = 1."""
+    """1 a 5 estrellas según el puesto por puntaje: top 5 % = 5, siguiente 10 % = 4, 20 % = 3, 30 % = 2, resto = 1.
+    Airbnb se rankea aparte: su precio es de mes amoblado con todo incluido y no compite con los arriendos."""
+    ab = [r for r in avisos if r["fuente"] == "airbnb"]
+    if ab and len(ab) < len(avisos):
+        asignar_estrellas(ab)
+        return asignar_estrellas([r for r in avisos if r["fuente"] != "airbnb"])
     orden = sorted(avisos, key=lambda r: -r["puntaje"])
     n = len(orden) or 1
     for i, r in enumerate(orden):
@@ -1790,6 +2019,10 @@ def puntaje(r, cfg):
             s += w["deseable_sin_dato"]
     if r["admin"] is not None:
         s += w["admin_informada"]
+    if r["tipo"] == "apartaestudio" or r["habs"] == 0:
+        s += w.get("no_doble_ambiente", 0)  # 03/11: ya no descarta, resta
+    if pr.get("tope_suave") and r["total"] and r["total"] > pr["tope_suave"]:
+        s -= w.get("sobre_tope_por_100k", 0) * (r["total"] - pr["tope_suave"]) / 100000
     if r["total"] and area:
         s += max(0.0, min(1.5, (60000 - r["total"] / area) / 20000))  # bonus por buen precio/m²
     return round(s, 1)
@@ -2016,6 +2249,8 @@ def main():
     verificar_ubicacion(unicos, cfg)
     tiempos_ruta(unicos, avisos, cfg)
     unicos, desc_finales = filtros_finales(unicos, cfg)
+    unicos, desc_ab = fichas_airbnb(unicos, cfg)
+    desc_finales.update(desc_ab)
     perfil_y_pico(unicos, cfg)
     descartes.update(desc_finales)
     nuevos, bajas = set(), set()

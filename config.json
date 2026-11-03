@@ -1,9 +1,9 @@
 {
   "criterios": {
-    "precio_max": 4000000,
+    "precio_max": 5000000,
     "precio_max_incluye_admin": true,
     "area_min": 40,
-    "area_min_duro": 40,
+    "area_min_duro": 30,
     "area_ideal": 50,
     "tipos": [
       "apartamento",
@@ -22,18 +22,51 @@
     },
     "nota_anunciantes_garantia": "20/10: Garantía Inmobiliaria se toma de su web (fuente simi). En fincaraiz, 3 de 3 avisos revisados ya no existían. Bemsa y Uribienes no se agregan (solo 1 de 3 viejos).",
     "nota_anunciantes": "20/10: Prointegral se toma solo de su web (fuente prointegral). En fincaraiz tenía 219 avisos; muestra de 15 por código (code2): 13 ya no existen en su web (última actualización en fincaraiz 10/06/2026) y los 2 vigentes ya salen por la fuente propia.",
-    "solo_doble_ambiente": true,
-    "requiere_parqueadero": true,
-    "max_min_carro": 15,
+    "solo_doble_ambiente": false,
+    "requiere_parqueadero": false,
+    "parqueadero_opcional": [
+      "airbnb"
+    ],
+    "nota_parqueadero_opcional": "30/10: en Airbnb el parqueadero suma pero no descarta (pedido del usuario: 'si es posible parqueadero').",
+    "max_min_carro": 30,
     "excluir_municipios": [
-      "sabaneta",
       "la estrella",
       "caldas",
-      "bello",
       "rionegro"
     ],
     "nota_no_negociables": "20/10: doble ambiente (sin apartaestudio/loft/monoambiente), parqueadero confirmado, ≤ 15 min en carro a CC Oviedo (con factor de tráfico; sin ruta calculable se descarta), sin Sabaneta ni otros municipios (Itagüí sí desde el 20/10: lo filtra el tope de minutos). Se aplican después de calcular rutas (filtros_finales).",
-    "nota": "Límites duros: precio_max (con admin), área ≥ area_min_duro (sin dato pasa), sin amoblar y la zona. Todo lo demás solo puntúa (ver preferencias). area_min sigue como filtro en las fuentes que lo piden en la URL (prointegral, houm)."
+    "nota": "Límites duros: precio_max (con admin), área ≥ area_min_duro (sin dato pasa), sin amoblar y la zona. Todo lo demás solo puntúa (ver preferencias). area_min sigue como filtro en las fuentes que lo piden en la URL (prointegral, houm).",
+    "estrato_min": 3,
+    "excluir_barrios": [
+      "manrique",
+      "aranjuez",
+      "popular",
+      "santa cruz",
+      "villa hermosa",
+      "castilla",
+      "doce de octubre",
+      "12 de octubre",
+      "moravia",
+      "santo domingo",
+      "san javier",
+      "20 de julio",
+      "veinte de julio",
+      "altavista",
+      "san antonio de prado",
+      "villatina",
+      "la sierra",
+      "picacho",
+      "kennedy",
+      "pedregal",
+      "enciso",
+      "el salado",
+      "villa del socorro",
+      "santa ines",
+      "andalucia",
+      "campo valdes",
+      "bello oriente"
+    ],
+    "nota_2026_11_03": "03/11 (pedido del usuario por urgencia): tope 5M con admin (de 4M a 5M baja puntaje), 30 m², sin exigir doble ambiente ni parqueadero (solo puntúan), ≤ 30 min a CC Oviedo, Sabaneta y Bello ya no se excluyen, se descarta estrato 1–2 (sin dato pasa) y barrios de estrato bajo de excluir_barrios."
   },
   "preferencias": {
     "nota": "Lo que sube o baja el puntaje. Ajustar los pesos acá; no descarta nada.",
@@ -111,12 +144,19 @@
         "sobre vía principal": -1,
         "sin parqueadero": -1.5,
         "no admite mascotas": 0,
-        "piso alto": 1
+        "piso alto": 1,
+        "anfitrión particular": 2,
+        "anfitrión empresa": -1,
+        "habla de largo plazo": 1.5,
+        "descuento mensual": 1
       },
-      "piso_alto": 1
+      "piso_alto": 1,
+      "no_doble_ambiente": -2,
+      "sobre_tope_por_100k": 0.5
     },
     "piso_alto_desde": 4,
-    "nota_20_10": "Sin mascotas (no puntúan ni se preguntan). Plazo 1 año: contrato corto ya no suma. Suma ascensor y piso alto (≥ piso_alto_desde o texto \"piso alto/vista\")."
+    "nota_20_10": "Sin mascotas (no puntúan ni se preguntan). Plazo 1 año: contrato corto ya no suma. Suma ascensor y piso alto (≥ piso_alto_desde o texto \"piso alto/vista\").",
+    "tope_suave": 4000000
   },
   "contacto": {
     "nota": "El botón de WhatsApp abre el chat con este mensaje ya escrito; el envío lo hace el usuario.",
@@ -153,15 +193,27 @@
       "area": "¿Cuántos m² tiene?",
       "amoblado": "Veo que está amoblado: ¿se puede arrendar sin muebles o con menos? ¿Cuánto queda el canon así?",
       "ascensor": "¿Tiene ascensor? ¿En qué piso queda?"
+    },
+    "airbnb": {
+      "nota": "Mensaje para Airbnb (se manda por la plataforma; no hay WhatsApp). {entrada} sale de la fecha del aviso. Airbnb tapa teléfonos y correos antes de la reserva: lo del arriendo directo se habla después.",
+      "saludo": "Hola, me interesa tu apartamento para un mes desde el {entrada}.",
+      "preguntas": [
+        "¿Está disponible esas fechas?",
+        "Busco dónde quedarme a largo plazo: si el mes va bien, ¿estarías abierto a seguir con un contrato de arriendo de 6 a 12 meses? ¿Más o menos a qué valor mensual?",
+        "¿Tiene parqueadero dentro del edificio?",
+        "¿El edificio permite estadías largas y arriendo tradicional?",
+        "¿Qué incluye el precio mensual (energía, agua, internet, aseo)?"
+      ],
+      "cierre": "Gracias."
     }
   },
   "zona": {
     "nota": "Caja de coordenadas que cubre El Poblado, Envigado, Guayabal, San Diego y (desde el 20/10) Belén, Itagüí norte, Centro y Barrio Colombia / Cerro Nutibara. Lo que caiga fuera se descarta (si el aviso trae coordenadas); adentro decide el tope de minutos en carro a CC Oviedo.",
     "nota_caja_20_10": "Ampliada de lat 6.14–6.244 / lon -75.605–-75.54 a lat 6.14–6.26 / lon -75.625–-75.54 para Belén (hasta Rodeo Alto/La Mota, ~-75.615), Itagüí norte (Santa María, Suramérica, Ditaires ~-75.62) y Centro/Prado (~6.258). Referencia: data/area_15min.json.",
-    "lat_min": 6.14,
-    "lat_max": 6.26,
-    "lon_min": -75.625,
-    "lon_max": -75.54,
+    "lat_min": 6.13,
+    "lat_max": 6.35,
+    "lon_min": -75.63,
+    "lon_max": -75.535,
     "zonas_ok": [
       "El Poblado",
       "Envigado",
@@ -170,7 +222,13 @@
       "Belén",
       "Itagüí",
       "Centro",
-      "Barrio Colombia / Cerro Nutibara"
+      "Barrio Colombia / Cerro Nutibara",
+      "Laureles / Estadio",
+      "La América / Floresta",
+      "Robledo / Pilarica",
+      "Buenos Aires",
+      "Sabaneta",
+      "Bello"
     ],
     "nota_zonas": "20/10 (aprobado por el usuario: todo lo que quede a ≤ 15 min en carro de CC Oviedo). Mapeo barrio → zona (arriendos.py ZONA_POR_BARRIO_MDE): San Diego = San Diego, Las Palmas (barrio), Asomadera. Barrio Colombia / Cerro Nutibara = Barrio Colombia (antes El Poblado), Santa Fe y Campo Amor (antes Guayabal), Villa Carlota, Cerro/Avenida Nutibara, Trinidad, Santa Lucía, Conquistadores, San Joaquín. Belén = Belén*, Fátima, Rosales, Diego Echavarría, Las Playas, Loma de los Bernal, La Hondonada, La Mota, Rodeo Alto, Los Alpes, Granada, La Gloria, El Rincón, Nueva Villa del Aburrá, San Bernardo. Guayabal = Guayabal, Cristo Rey, La Colina, El Rodeo, Tenche, Manzanares. Centro = La Candelaria, Colón, Corazón de Jesús, Perpetuo Socorro, Guayaquil, Calle Nueva, Boston, Prado, Bomboná, San Benito, Estación Villa. Itagüí y Envigado = el municipio entero. Alto de las Palmas / Vía Las Palmas = El Poblado.",
     "barrios_ok": [
@@ -269,9 +327,41 @@
       "conquistadores",
       "san joaquin",
       "tenche",
-      "asomadera"
+      "asomadera",
+      "laureles",
+      "estadio",
+      "carlos e",
+      "bolivariana",
+      "los colores",
+      "calasanz",
+      "los pinos",
+      "cordoba",
+      "floresta",
+      "la america",
+      "buenos aires",
+      "robledo",
+      "pilarica",
+      "sabaneta",
+      "bello",
+      "niquia",
+      "cabanas",
+      "ditaires",
+      "santa maria",
+      "malibu",
+      "suramericana",
+      "velodromo",
+      "castellana",
+      "acacias",
+      "simon bolivar",
+      "santa monica",
+      "florida nueva",
+      "naranjal",
+      "el danubio",
+      "san german",
+      "loma de los bernal"
     ],
-    "nota_barrios": "Si el aviso no trae coordenadas y su zona no es una de zonas_ok, el barrio tiene que contener alguno de barrios_ok."
+    "nota_barrios": "Si el aviso no trae coordenadas y su zona no es una de zonas_ok, el barrio tiene que contener alguno de barrios_ok.",
+    "nota_caja_2026_11_03": "Caja ampliada a lat 6.13–6.35 / lon -75.63–-75.535 para Laureles, Robledo, Bello y Sabaneta. Adentro deciden los 30 min, el estrato y excluir_barrios."
   },
   "fuentes": {
     "fincaraiz": {
@@ -292,14 +382,27 @@
           "colombia/el-poblado/medellin",
           "cerro-nutibara/medellin",
           "santa-fe/guayabal/medellin"
-        ]
+        ],
+        "Laureles / Estadio": [
+          "laureles/medellin",
+          "estadio/laureles-estadio/medellin"
+        ],
+        "La América / Floresta": [
+          "la-america/medellin",
+          "santa-lucia/la-america/medellin",
+          "calasanz/la-america/medellin"
+        ],
+        "Robledo / Pilarica": "robledo/medellin",
+        "Sabaneta": "sabaneta/antioquia",
+        "Bello": "bello/antioquia"
       },
       "nota_zonas_20_10": "Slugs verificados con una petición c/u (barrios que devuelve): belen/medellin 757 (Loma de los Bernal, Belén, Los Alpes), itagui/antioquia 806 (Suramérica, Ditaires), boston/centro 102, colon/centro 26 (La Candelaria), prado/centro 44, colombia/el-poblado 23, cerro-nutibara 18 (Conquistadores, Fátima), santa-fe/guayabal 24. NO sirven: la-candelaria/medellin y centro/medellin (mezclan Robledo, Poblado…), barrio-colombia/medellin (Barranquilla). Una zona puede ser lista de rutas.",
       "tipos": {
         "apartamento": "apartamentos",
         "apartaestudio": "apartaestudios",
         "casa": "casas"
-      }
+      },
+      "nota_zonas_2026_11_03": "Verificado 03/11: laureles/medellin 1385, estadio 76, la-america 102, santa-lucia 19, calasanz 263, robledo 340, sabaneta 2788, bello 834. buenos-aires/medellin devuelve El Poblado: no se usa."
     },
     "metrocuadrado": {
       "activa": true,
@@ -314,7 +417,26 @@
           "medellin/la-candelaria",
           "medellin/centro"
         ],
-        "Barrio Colombia / Cerro Nutibara": "medellin/barrio-colombia"
+        "Barrio Colombia / Cerro Nutibara": "medellin/barrio-colombia",
+        "Laureles / Estadio": [
+          "medellin/laureles",
+          "medellin/estadio",
+          "medellin/los-colores",
+          "medellin/bolivariana"
+        ],
+        "La América / Floresta": [
+          "medellin/la-america",
+          "medellin/floresta",
+          "medellin/calasanz",
+          "medellin/santa-lucia"
+        ],
+        "Robledo / Pilarica": [
+          "medellin/robledo",
+          "medellin/pilarica"
+        ],
+        "Buenos Aires": "medellin/buenos-aires",
+        "Sabaneta": "sabaneta",
+        "Bello": "bello"
       },
       "nota_zonas_20_10": "Verificado: medellin/belen 663, itagui 438, medellin/la-candelaria 36 (La Candelaria, Boston), medellin/centro 36 (Centro, Bomboná, Prado Centro), medellin/barrio-colombia 2.",
       "tipos": {
@@ -332,7 +454,13 @@
         "Guayabal": "medellin/guayabal",
         "San Diego": "medellin/la-candelaria",
         "Belén": "medellin/belen",
-        "Itagüí": "itagui"
+        "Itagüí": "itagui",
+        "Laureles / Estadio": "medellin/laureles-estadio",
+        "La América / Floresta": "medellin/la-america",
+        "Robledo / Pilarica": "medellin/robledo",
+        "Buenos Aires": "medellin/buenos-aires",
+        "Sabaneta": "sabaneta",
+        "Bello": "bello"
       },
       "nota_zonas_20_10": "Verificado: medellin/belen 1251 e itagui 785 apartamentos en el rango (muchas consultas al partir el precio de a 20). Centro ya entra por medellin/la-candelaria (etiquetado San Diego) y Barrio Colombia / Santa Fe por el-poblado y guayabal.",
       "tipos": {
@@ -633,9 +761,18 @@
         "itagui"
       ],
       "tipos": {
-        "apartamento": ["apartamento", 2],
-        "casa": ["casa", 1],
-        "apartaestudio": ["apartaestudio", 14]
+        "apartamento": [
+          "apartamento",
+          2
+        ],
+        "casa": [
+          "casa",
+          1
+        ],
+        "apartaestudio": [
+          "apartaestudio",
+          14
+        ]
       },
       "max_paginas": 20,
       "max_fichas_por_corrida": 150
@@ -779,6 +916,18 @@
       "max_paginas": 25,
       "cortar_sin_parqueadero": true,
       "nota_costo": "20/10 prueba con 4M: Envigado 1.668 y Suroriente 2.213 avisos (100+ páginas c/u), Suroccidente 86, Centro 772. Con 40 páginas por consulta fueron ~150 peticiones y 1.686 avisos, 1.321 caían por 'sin parqueadero confirmado' (el listado no trae ese dato). Por eso max_paginas 25 (cobertura parcial: el orden del portal no es por fecha) y se cortan antes los que no nombran parqueadero."
+    },
+    "airbnb": {
+      "activa": true,
+      "prueba": true,
+      "nota": "30/10: mes de prueba en Airbnb para luego negociar arriendo directo. Búsqueda por mapa con la caja de zona partida en cuadros de cuadro_grados; precio mensual con descuento para `noches` desde `entrada` (vacío = 1.º del mes siguiente; fija para que el precio no salte a diario; 15/11 = la mudanza). Las fichas (parqueadero, anfitrión, m²) se leen solo de los que pasan los filtros y se guardan 30 días en data/cache_airbnb.json. Coordenadas aproximadas (Airbnb las corre unos cientos de metros). Estrellas aparte de los arriendos.",
+      "precio_max": 4000000,
+      "noches": 30,
+      "entrada": "2026-11-15",
+      "min_habitaciones": 1,
+      "cuadro_grados": 0.03,
+      "max_paginas": 15,
+      "max_fichas": 150
     },
     "descartadas": {
       "mercadolibre": "Muro anti-bots (account-verification) y API con OAuth. Re-probado 28/10: igual (403).",

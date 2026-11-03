@@ -106,7 +106,8 @@ def validar_todos(vs, min_estrellas=0):
         h.join()
     previo.update(res)
     vig = {r["id"] for r in vs}
-    previo = {k: v for k, v in previo.items() if k in vig}  # solo lo que sigue vigente
+    if len(vs) == len(objetivo) and not min_estrellas and len(vs) > 1000:
+        previo = {k: v for k, v in previo.items() if k in vig}  # barrido completo: solo lo que sigue vigente
     with open(ruta, "w", encoding="utf-8") as f:
         json.dump(previo, f, ensure_ascii=False, indent=1)
     c = collections.Counter(v["estado"] for v in res.values())
@@ -124,12 +125,16 @@ def main():
     ap.add_argument("--vivo", type=int, default=3, help="avisos por fuente para revisar en vivo")
     ap.add_argument("--todos", action="store_true", help="validar en vivo todos los vigentes → data/validacion.json")
     ap.add_argument("--min-estrellas", type=int, default=0, help="con --todos: solo avisos con al menos estas estrellas")
+    ap.add_argument("--ids", help="con --todos: solo los ids de este JSON (lista), p. ej. data/tops_ids.json de tops.py")
     args = ap.parse_args()
     cfg = a.cargar_config()
     u = json.load(open(os.path.join(a.DATA, "ultimo.json"), encoding="utf-8"))
     vs = u["vigentes"]
     print(f"Corrida {u['meta']['fecha']}: {len(vs)} vigentes\n")
     if args.todos:
+        if args.ids:
+            ids = set(json.load(open(args.ids, encoding="utf-8")))
+            vs = [r for r in vs if r["id"] in ids]
         return validar_todos(vs, args.min_estrellas)
 
     print("== Cobertura por fuente")

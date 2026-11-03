@@ -10,7 +10,28 @@ Muestra lo nuevo desde la corrida anterior y lo que bajó de precio. Cada aviso 
 - Criterios y fuentes: `config.json`. Favoritos, descartes y notas: `data/marcas.json`
 - Guía de uso con Claude: skill `arriendos-mde` (`~/.claude/skills/arriendos-mde/SKILL.md`)
 
+## Estado (03/11/2026)
+
+- 03/11: **búsqueda ampliada por urgencia** (pedido del usuario; respaldos `data/config.json.bak-2026-11-03` y `data/arriendos.py.bak-2026-11-03`).
+  - Zonas nuevas: Laureles / Estadio, La América / Floresta, Robledo / Pilarica, Buenos Aires, Sabaneta y Bello (más Malibú en Belén). Santa Lucía pasó a La América; Conquistadores y San Joaquín, a Laureles. La caja de coordenadas quedó en lat 6.13–6.35 y lon -75.63 a -75.535.
+  - Límites: tope de $5M con admin (de $4M a $5M resta 0,5 por cada 100k), 30 m², ≤ 30 min en carro a CC Oviedo. Doble ambiente y parqueadero ya no descartan: el apartaestudio resta 2 y "sin parqueadero" resta 1,5. Sabaneta y Bello ya no se excluyen. Nuevo: se descarta estrato 1–2 (`criterios.estrato_min`; sin dato pasa) y los barrios de `criterios.excluir_barrios`.
+  - Rutas verificadas con una petición cada una (03/11): fincaraiz laureles/medellin 1385, estadio 76, la-america 102, santa-lucia 19, calasanz 263, robledo 340, sabaneta 2788, bello 834 (buenos-aires/medellin devuelve El Poblado y no se usa); metrocuadrado laureles 1149, estadio 346, la-america 153, floresta 47, robledo 193, pilarica 23, buenos-aires 72, sabaneta 2233, bello 703; ciencuadras laureles-estadio 589, la-america 128, robledo 37, buenos-aires 100, sabaneta 3003, bello 1221.
+  - Pendiente: agregar Sabaneta y Bello en las fuentes que buscan por municipio (wasi, simi, spa_domus, bemsa, duquegiraldo, escala, prointegral, houm, albertoalvarez, espaciourbano, puntopropiedad). Laureles y el resto de Medellín ya entran por el municipio.
+  - Corrida ampliada 03/11 (11:17, ~4 h): 23.019 leídos, 13.578 vigentes, sin errores de fuente. Validados en vivo los 400 tops (`auditar.py --todos --ids data/tops_ids.json`, opción nueva): 2 caídos, 3 dudosos. Los 109 números de WhatsApp de los tops se probaron abriendo el chat en WhatsApp Web, sin escribir: todos tienen cuenta. El nombre de cada cuenta quedó en `data/whatsapp_validado.json`.
+  - Bug corregido: metrocuadrado trae a veces mbarrio "NA" y coordenadas 0,0; tomaba la mediana de todos los "Na" (El Poblado) y quedaban a 6 min. Ahora el barrio sale de mnombrecomunbarrio y la mediana se agrupa por (zona, barrio). Rige desde la próxima corrida; en tops.py se les quitan los minutos.
+  - Zona del portal ≠ barrio: fincaraiz etiqueta según la búsqueda (un Calasanz salía en El Poblado). tops.py reasigna por ZONA_POR_BARRIO_MDE; el reporte principal sigue con la zona del portal (pendiente).
+  - Nuevo `tops.py` + `plantilla_tops.html` → `reportes/tops.html`: los 25 mejores por zona (`--por-zona N`), con filtros por zona, precio, habitaciones, minutos, parqueadero, WhatsApp y apartaestudio, y la marca "Escrito ✓", que se guarda en el navegador. El número sale, en este orden, de lo revisado en Chrome el 28/10 (`data/filtro-final-*/final.json`), del aviso o del WhatsApp general de la inmobiliaria. Los de fincaraiz que vienen de un duplicado salen como "confirmar". Si existe `data/whatsapp_validado.json` ({numero: {ok}}), marca "✓ en WhatsApp" u oculta el botón.
+
 ## Estado (30/10/2026)
+
+- 30/10 tarde: **fuente `airbnb` (mes de prueba)**. La idea: reservar un mes en Airbnb para probar la zona y después negociar arriendo directo.
+  - Busca por mapa con la caja de zona partida en cuadros de 0,03°. Pide el precio mensual con descuento de 30 noches desde `fuentes.airbnb.entrada` (15/11, la mudanza), con tope de $4M y solo alojamiento entero con ≥ 1 habitación.
+  - Aplica los mismos filtros que el resto (zona, doble ambiente, ≤ 15 min, municipios), menos el parqueadero: `criterios.parqueadero_opcional` = airbnb, así que suma pero no descarta.
+  - La ficha (`fichas_airbnb`) solo se lee para los que pasan los filtros y se guarda 30 días en `data/cache_airbnb.json`. Da parqueadero dentro del edificio, comodidades, m² (de la descripción), anfitrión particular o empresa y si habla de largo plazo.
+  - Pesos nuevos: anfitrión particular +2, empresa −1, habla de largo plazo +1,5, descuento mensual +1. Las estrellas de Airbnb se calculan aparte de los arriendos.
+  - En el reporte: atajo "Airbnb (prueba)" y "Copiar mensaje" con el texto de `contacto.airbnb` (fecha, disponibilidad, arriendo a 6–12 meses, parqueadero, qué incluye). Sin WhatsApp: se escribe por Airbnb.
+  - Prueba con `--solo airbnb --sin-guardar`: 690 leídos en 53 páginas, 123 pasan (71 El Poblado, 22 Envigado, 13 Itagüí); 37 con parqueadero confirmado y 57 de anfitrión particular. Casi todos dicen solo "Medellín": la zona sale del aviso con coordenadas más cercano. Las coordenadas de Airbnb son aproximadas.
+  - Ojo: pagar o pactar por fuera de Airbnb va contra sus reglas. Lo limpio es hacer el mes por la plataforma y luego firmar un contrato normal (Ley 820).
 
 - 30/10: barrido en vivo de todos los vigentes (`auditar.py --todos`): 2.946 → 2.921 ok, 25 dudosos, 0 caídos. Corrida de las 7:00: 12.815 leídos, 620 nuevos desde el 28/10, 19 bajas, sin errores de fuente. Carros: 79 avisos, 16 nuevos, sin errores.
 - 30/10 tarde: **hora pico y perfil del barrio** (solo informan, no descartan; el tope de 15 min sigue con `min_carro`).
@@ -27,6 +48,8 @@ Muestra lo nuevo desde la corrida anterior y lo que bajó de precio. Cada aviso 
 - 30/10 noche: **top 10 para compartir y mapa de calor** en el reporte.
   - Barra: "Copiar 10 links", "Enviar 10 por WhatsApp" (wa.me sin número: uno elige el chat, p. ej. el propio) y "Compartir" (solo donde el navegador lo soporta, como el celular). Toman los primeros 10 de lo que se ve, con los filtros y el orden actuales; el texto lleva cabecera con fecha, orden y filtros, y por aviso precio, m², habitaciones, barrio, minutos (normal y pico) y estrellas.
   - Pestaña Mapa: selector "Mapa de calor" (precio total, precio/m², área, hora pico, carro sin pico, estrato, puntaje, cantidad) y casilla "Mostrar avisos". Celdas de ~500 m con la mediana (mínimo 2 avisos), hasta 5 bandas por quintiles con leyenda y detalle al pasar el mouse. Es mediana por celda, no densidad, para no confundir "caro" con "muchos avisos".
+
+- 30/10: filtro **Foto** (Cualquiera / Con foto / Sin foto) en Trato y contacto. Mira si el aviso trae URL de foto; una foto que no carga en el navegador sigue contando como "con foto". Hoy: 11 sin foto de 2.943 (10 de fincaraiz, 1 de uribienes).
 
 - Hallazgos del 30/10 (sin corregir en el código):
   - `auditar.py`: 10 dudosos son "UnicodeEncodeError: 'ascii' codec" al abrir URLs con tildes; hay que codificar la URL (`urllib.parse.quote`) antes de pedirla.

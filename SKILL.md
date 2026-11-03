@@ -17,9 +17,11 @@ Todo vive en la carpeta de este `SKILL.md` (en adelante, **la carpeta**). Solo n
 | `data/marcas.json` | `descartados`, `favoritos` y `notas` {id: texto}. Lo edita Claude a pedido |
 | `reportes/ultimo.html` / `ultimo.csv` | Reporte: tarjetas, filtros, mapa, comparador de favoritos y seguimiento por aviso |
 | `whatsapp.py` | Arma `reportes/whatsapp.html`: un chat por número (avisos de la misma inmobiliaria juntos) con "Abrir chat" en WhatsApp Web y el mensaje de cotización escrito. Elige favoritos del seguimiento exportado, luego `marcas.json`, luego el top N. El envío lo hace el usuario |
+| `tops.py` | `reportes/tops.html`: los mejores N por zona (`--por-zona 25`) con filtros por zona, precio, habitaciones, minutos, parqueadero y WhatsApp, botón de WhatsApp con la cotización escrita y marca "Escrito ✓" (en el navegador). Correr después de cada corrida o `--regenerar` |
 | `auditar.py` | Cobertura por fuente, incoherencias, duplicados y muestra en vivo contra el aviso publicado |
 | `validar_ubicacion.py` | Avisos cuyo barrio no cuadra con el pin del mapa |
 | `barrios_perfil.json` | Perfil por zona y sector (función, ambiente, "ojo", acceso y minutos extra en hora pico). Conocimiento general, no medido: se edita a mano |
+| Fuente `airbnb` | Mes de prueba en Airbnb para después negociar arriendo directo (`config.json` → `fuentes.airbnb`, `criterios.parqueadero_opcional`, `contacto.airbnb`). Precio mensual todo incluido y estrellas aparte; atajo "Airbnb (prueba)" en el reporte. Fichas en `data/cache_airbnb.json` |
 | `carros.py` / `carros.json` | Aparte, interno: comparador de carros (fichas y precios de lista investigados a mano en `carros.json`, usados y nuevos de CarroYa, retoma del carro propio) → `reportes/carros.html`. `python -I carros.py [--abrir] [--regenerar]` |
 | `ESTADO.md` | Bitácora: decisiones, hallazgos y pendientes. Leerla antes de cambios grandes y anotar ahí lo nuevo |
 

@@ -193,6 +193,7 @@ main{max-width:1280px;margin:0 auto;padding:16px;display:grid;grid-template-colu
   <button class="pre" data-pre="wa">WhatsApp del aviso</button>
   <button class="pre" data-pre="pie">A pie de la referencia</button>
   <button class="pre" data-pre="fav">Mis favoritos</button>
+  <button class="pre" data-pre="airbnb" title="Mes de prueba en Airbnb para después negociar arriendo directo. Precio mensual con todo incluido; estrellas aparte de los arriendos">Airbnb (prueba)</button>
 </nav>
 <section class="panel" id="panel">
   <div class="sec">
@@ -241,6 +242,7 @@ main{max-width:1280px;margin:0 auto;padding:16px;display:grid;grid-template-colu
     <label class="fld">Administración <select id="sAdmin"><option value="">Cualquiera</option><option value="si">Informada</option><option value="no">Sin dato</option></select></label>
     <label class="fld">Contacto <select id="sContacto"><option value="">Cualquiera</option><option value="wa">Con WhatsApp</option><option value="wad">WhatsApp del aviso (no general)</option><option value="tel">WhatsApp o teléfono</option></select></label>
     <label class="fld">Ubicación <select id="sUbic"><option value="">Cualquiera</option><option value="cerca2">Cercanía especial (≤ 2 km)</option><option value="pie">A pie de la referencia</option><option value="carro">≤ 15 min en carro</option><option value="pref">Solo zonas preferidas</option><option value="vig">Zonas vigiladas (Meseta, Asomadera…)</option></select></label>
+    <label class="fld">Foto <select id="sFoto"><option value="">Cualquiera</option><option value="si">Con foto</option><option value="no">Sin foto</option></select></label>
     <label class="fld">Validación <select id="sValid"><option value="">Ocultar los que ya no están</option><option value="todos">Mostrar todos</option>
       <option value="ok">Solo verificados en vivo</option><option value="dudoso">Con algo raro (revisar)</option><option value="caido">Solo los que ya no están</option></select></label>
     <label class="fld chk"><input type="checkbox" id="cVia"> Ocultar "sobre vía principal"</label>
@@ -263,6 +265,7 @@ main{max-width:1280px;margin:0 auto;padding:16px;display:grid;grid-template-colu
       <option value="estrato">Estrato</option>
       <option value="puntaje">Puntaje</option>
       <option value="n">Cantidad de avisos</option>
+      <option value="ab">Airbnb vs. arriendo (precio)</option>
     </select></label>
     <label><input type="checkbox" id="puntos" checked> Mostrar avisos</label>
     <div class="leyenda" id="leyenda"></div>
@@ -313,8 +316,16 @@ function waNum(n) {
   const s = String(n || '').replace(/\D/g, '');
   return s.length === 10 && s[0] === '3' ? '57' + s : s.length >= 11 ? s : '';
 }
+function mensajeAirbnb(d, ab) {
+  let entrada = '';
+  try { entrada = new URL(d.url).searchParams.get('check_in') || ''; } catch (e) {}
+  if (entrada) entrada = `${entrada.slice(8, 10)}/${entrada.slice(5, 7)}/${entrada.slice(0, 4)}`;
+  const q = (ab.preguntas || []).filter(x => !(x.includes('parqueadero') && d.features.includes('parqueadero')));
+  return [String(ab.saludo || '').replaceAll('{entrada}', entrada || 'el próximo mes'), d.url, '', ...q.map(x => '• ' + x), '', ab.cierre || ''].join('\n').trim();
+}
 function mensaje(d) {
   const k = META.contacto || {}, sf = k.si_falta || {};
+  if (d.fuente === 'airbnb' && k.airbnb) return mensajeAirbnb(d, k.airbnb);
   const t = s => String(s || '').replaceAll('{mudanza}', k.mudanza || 'noviembre');
   const q = (k.siempre || []).map(t);
   if (d.admin == null && sf.admin) q.push(sf.admin);
@@ -460,6 +471,7 @@ function render() {
     && (!ubic || (ubic === 'vig' ? !!d.vigilada : ubic === 'pref' ? (P.zonas_preferidas || []).includes(d.zona)
       : ubic === 'cerca2' ? esCerca2(d) : ubic === 'pie' ? esPie(d) : esCarro(d)))
     && filtroValid(d, val('#sValid'))
+    && (!val('#sFoto') || (val('#sFoto') === 'si') === !!d.img)
     && (!$('#cVia').checked || !d.features.includes('sobre vía principal'))
     && feats.every(f => d.features.includes(f))
     && (!q || [d.barrio, d.zona, d.titulo, d.direccion, d.contacto, d.resumen].join(' ').toLowerCase().includes(q)));
@@ -638,7 +650,10 @@ const CALOR = {
   estrato: { t: 'Estrato', v: d => d.estrato, f: v => String(Math.round(v * 2) / 2).replace('.', ',') },
   puntaje: { t: 'Puntaje', v: d => d.puntaje, f: v => String(Math.round(v * 10) / 10).replace('.', ',') },
   n: { t: 'Avisos', v: () => 1, f: v => String(Math.round(v)) },
+  // mediana del mes de Airbnb ÷ mediana del arriendo en la misma celda: cerca de 100 % = margen para negociar quedarse
+  ab: { t: 'Airbnb vs. arriendo', f: v => Math.round(v * 100) + ' %' },
 };
+const esAb = d => d.fuente === 'airbnb';
 // rampa secuencial azul (claro = poco, oscuro = mucho); en modo oscuro se invierte para que "mucho" sea lo que más resalta
 const RAMPA_CLARO = ['#cde2fb', '#86b6ef', '#3987e5', '#1c5cab', '#0d366b'];
 const RAMPA_OSCURO = ['#184f95', '#256abf', '#3987e5', '#6da7ec', '#b7d3f6'];
@@ -647,19 +662,33 @@ function pintarCalor(xs) {
   const k = $('#calor').value, M = CALOR[k], ley = $('#leyenda');
   if (!M) { ley.innerHTML = ''; return; }
   const paso = 0.0045, celdas = new Map();
+  // Airbnb (mes amoblado, todo incluido) no se mezcla con los arriendos: con ambos a la vista, las métricas van sin Airbnb
+  const mixto = xs.some(esAb) && xs.some(d => !esAb(d));
+  let nota = '';
+  if (k === 'ab') {
+    if (!mixto) { xs = DATOS.filter(d => !esDesc(d)); nota = ' · con todos los avisos (los filtros dejan solo una de las dos fuentes)'; }
+  } else if (mixto && k !== 'n') {
+    xs = xs.filter(d => !esAb(d)); nota = ' · sin Airbnb (atajo "Airbnb (prueba)" para verlos solos)';
+  }
   for (const d of xs) {
-    const p = d.lat && d.lon ? [d.lat, d.lon] : d.punto, v = M.v(d);
+    const p = d.lat && d.lon ? [d.lat, d.lon] : d.punto, v = k === 'ab' ? d.total : M.v(d);
     if (!p || v == null || isNaN(v)) continue;
     const key = Math.floor(p[0] / paso) + ',' + Math.floor(p[1] / paso);
     if (!celdas.has(key)) celdas.set(key, []);
     celdas.get(key).push([v, d]);
   }
   const minN = k === 'n' ? 1 : 2;
-  const cs = [...celdas].filter(([, a]) => a.length >= minN).map(([key, a]) => {
-    const [i, j] = key.split(',').map(Number);
-    return { i, j, a, val: k === 'n' ? a.length : mediana(a.map(x => x[0])) };
-  });
-  if (!cs.length) { ley.textContent = 'Sin celdas con datos suficientes para estos filtros.'; return; }
+  const cs = k === 'ab'
+    ? [...celdas].map(([key, a]) => {
+      const ab = a.filter(x => esAb(x[1])).map(x => x[0]), ar = a.filter(x => !esAb(x[1])).map(x => x[0]);
+      const [i, j] = key.split(',').map(Number);
+      return ab.length >= 1 && ar.length >= 2 ? { i, j, a, val: mediana(ab) / mediana(ar), mab: mediana(ab), mar: mediana(ar), nab: ab.length, nar: ar.length } : null;
+    }).filter(Boolean)
+    : [...celdas].filter(([, a]) => a.length >= minN).map(([key, a]) => {
+      const [i, j] = key.split(',').map(Number);
+      return { i, j, a, val: k === 'n' ? a.length : mediana(a.map(x => x[0])) };
+    });
+  if (!cs.length) { ley.textContent = k === 'ab' ? 'Ninguna celda tiene a la vez un Airbnb y 2 arriendos.' : 'Sin celdas con datos suficientes para estos filtros.'; return; }
   const vals = cs.map(c => c.val).sort((x, y) => x - y);
   // hasta 5 bandas por quintiles; con pocos valores distintos, menos bandas (sin rangos repetidos)
   const nb = Math.min(5, new Set(vals).size);
@@ -673,11 +702,13 @@ function pintarCalor(xs) {
     const precios = c.a.map(x => x[1].total).filter(Boolean);
     const zonas = [...new Set(c.a.map(x => x[1].barrio || x[1].zona))].slice(0, 3).join(', ');
     L.rectangle(b, { weight: 0, fillColor: rampa[bin(c.val)], fillOpacity: .62 }).addTo(CAPA)
-      .bindTooltip(`<b>${esc(M.t)}: ${esc(M.f(c.val))}</b>${k === 'n' ? '' : ' (mediana)'}<br>${c.a.length} avisos · ${esc(zonas)}${precios.length ? `<br>precio ${fmt(Math.min(...precios))} – ${fmt(Math.max(...precios))}` : ''}`, { sticky: true });
+      .bindTooltip(k === 'ab'
+        ? `<b>Airbnb = ${esc(M.f(c.val))} del arriendo</b><br>Airbnb ${fmt(c.mab)} (${c.nab}) · arriendo ${fmt(c.mar)} (${c.nar}), medianas<br>${esc(zonas)}`
+        : `<b>${esc(M.t)}: ${esc(M.f(c.val))}</b>${k === 'n' ? '' : ' (mediana)'}<br>${c.a.length} avisos · ${esc(zonas)}${precios.length ? `<br>precio ${fmt(Math.min(...precios))} – ${fmt(Math.max(...precios))}` : ''}`, { sticky: true });
   }
   const lims = [vals[0], ...cortes, vals[vals.length - 1]];
   ley.innerHTML = `<span>${esc(M.t)}${k === 'n' ? '' : ' (mediana por celda)'}:</span>` + rampa.map((col, i) =>
-    `<span><i style="background:${col}"></i>${lims[i] === lims[i + 1] ? esc(M.f(lims[i])) : `${esc(M.f(lims[i]))} – ${esc(M.f(lims[i + 1]))}`}</span>`).join('') + `<span>· ${cs.length} celdas</span>`;
+    `<span><i style="background:${col}"></i>${lims[i] === lims[i + 1] ? esc(M.f(lims[i])) : `${esc(M.f(lims[i]))} – ${esc(M.f(lims[i + 1]))}`}</span>`).join('') + `<span>· ${cs.length} celdas${esc(nota)}</span>`;
 }
 ['#calor', '#puntos'].forEach(s => $(s).addEventListener('change', () => pintarMapa(ULTIMOS)));
 
@@ -761,7 +792,7 @@ let tBusca;
 CAMPOS().forEach(el => el.addEventListener(el.type === 'range' || el.type === 'search' ? 'input' : 'change',
   el.type === 'search' ? () => { clearTimeout(tBusca); tBusca = setTimeout(render, 200); } : render));
 const PRESETS = {
-  top: ['#sStars', '4'], hoy: ['#sVisto', '0'], bajo: ['#sEstado', 'b'], wa: ['#sContacto', 'wad'], pie: ['#sUbic', 'pie'], fav: ['#sSeg', 'f'],
+  top: ['#sStars', '4'], hoy: ['#sVisto', '0'], bajo: ['#sEstado', 'b'], wa: ['#sContacto', 'wad'], pie: ['#sUbic', 'pie'], fav: ['#sSeg', 'f'], airbnb: ['#sFuente', 'airbnb'],
 };
 function marcarPresets() {
   document.querySelectorAll('.pre').forEach(b => { const [id, v] = PRESETS[b.dataset.pre]; b.setAttribute('aria-pressed', val(id) === v); });

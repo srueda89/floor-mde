@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tops por zona</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+:root{--bg:#f6f5f2;--panel:#fff;--ink:#1d1d1b;--muted:#6b6a66;--line:#e4e2dc;--accent:#0f766e;--accent-ink:#fff;--new:#c2410c;--ok:#15803d;--warn:#b45309;--bad:#b91c1c;--chip:#f0eee9;--wa:#15803d}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#141413;--panel:#1f1f1d;--ink:#ecebe7;--muted:#a3a19b;--line:#33322f;--accent:#2dd4bf;--accent-ink:#0b1f1d;--new:#fb923c;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171;--chip:#2a2a27;--wa:#16a34a}}
+:root[data-theme="dark"]{--bg:#141413;--panel:#1f1f1d;--ink:#ecebe7;--muted:#a3a19b;--line:#33322f;--accent:#2dd4bf;--accent-ink:#0b1f1d;--new:#fb923c;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171;--chip:#2a2a27;--wa:#16a34a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header,main{max-width:1280px;margin:0 auto;padding:16px}
+header{padding-top:22px} h1{font-size:22px;margin:0 0 4px}
+.sub{color:var(--muted);font-size:13px;max-width:920px;margin:0}
+.bar{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar .in{max-width:1280px;margin:0 auto;padding:10px 16px;display:flex;flex-direction:column;gap:8px}
+.zs{display:flex;gap:6px;flex-wrap:wrap}
+.zs button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:5px 12px;cursor:pointer}
+.zs button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.zs button small{opacity:.75;margin-left:4px}
+.fs{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:13px}
+.fs select{font:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink)}
+.fs label{display:flex;gap:5px;align-items:center}
+.cnt{color:var(--muted);margin-left:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+article{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+article.hecho{opacity:.55}
+.foto{position:relative;display:block;aspect-ratio:16/10;background:var(--chip)}
+.foto img{width:100%;height:100%;object-fit:cover;display:block}
+.rk{position:absolute;top:8px;left:8px;background:var(--accent);color:var(--accent-ink);font-weight:700;border-radius:8px;padding:2px 9px;font-size:13px}
+.nv{position:absolute;top:8px;right:8px;background:var(--new);color:#fff;font-size:12px;border-radius:8px;padding:2px 8px}
+.cu{padding:12px;display:flex;flex-direction:column;gap:6px;flex:1}
+.pr b{font-size:20px;margin-right:6px} .pr span{color:var(--muted);font-size:12px}
+.ub{font-weight:600}
+.ch{display:flex;flex-wrap:wrap;gap:5px} .ch i{font-style:normal;background:var(--chip);border-radius:6px;padding:2px 7px;font-size:12px}
+.ch i.ok{color:var(--ok)} .ch i.av{color:var(--warn)} .ch i.bad{color:var(--bad)}
+.nota{font-size:12px;border-left:3px solid var(--warn);padding-left:8px;color:var(--muted)}
+.pie{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:12px;margin-top:auto}
+.ver{color:var(--accent);font-size:13px;font-weight:600;text-decoration:none}
+.wab{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.btn{font:inherit;font-size:13px;font-weight:600;border-radius:8px;padding:7px 11px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer;text-decoration:none}
+.btn.wa{background:var(--wa);border-color:var(--wa);color:#fff}
+.btn.wa.dudoso{background:var(--panel);color:var(--warn);border-color:var(--warn)}
+.wao{font-size:11px;color:var(--muted)} .wao.av{color:var(--warn)} .wao.bad{color:var(--bad)} .wao.ok{color:var(--ok)}
+details summary{font-size:12px;color:var(--muted);cursor:pointer}
+details pre{white-space:pre-wrap;font:12px/1.4 system-ui,sans-serif;background:var(--chip);padding:8px;border-radius:6px;margin:6px 0 0}
+.vs{display:flex;gap:6px}
+.vs button{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:5px 12px;cursor:pointer}
+.vs button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
+#mapaW[hidden],#grid[hidden]{display:none}
+#mapa{height:min(72vh,680px);border:1px solid var(--line);border-radius:12px}
+.mc{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:13px;margin-bottom:8px}
+.ley{display:flex;gap:4px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.ley b{display:inline-block;width:18px;height:12px;border-radius:3px}
+.mapnote{font-size:12px;color:var(--muted)}
+.vacio{color:var(--muted);padding:30px 0;text-align:center}
+@media (max-width:600px){.cnt{margin-left:0;width:100%}}
+</style></head><body>
+<header><h1>Tops por zona</h1>
+<p class="sub" id="sub"></p></header>
+<div class="bar"><div class="in">
+  <div class="vs"><button data-v="t" aria-selected="true">Tarjetas</button><button data-v="m" aria-selected="false">Mapa</button></div>
+  <div class="zs" id="zs"></div>
+  <div class="fs">
+    <label>Total hasta <select id="fP"><option value="">cualquiera</option><option>2500000</option><option>3000000</option><option>3500000</option><option>4000000</option><option>4500000</option></select></label>
+    <label>Habitaciones <select id="fH"><option value="">cualquiera</option><option value="1">1+</option><option value="2">2+</option><option value="3">3+</option></select></label>
+    <label>Minutos a la ref. <select id="fM"><option value="">cualquiera</option><option>15</option><option>20</option><option>25</option></select></label>
+    <label><input type="checkbox" id="fQ"> Parqueadero confirmado</label>
+    <label><input type="checkbox" id="fW"> Con WhatsApp</label>
+    <label><input type="checkbox" id="fE"> Ocultar apartaestudios</label>
+    <label><input type="checkbox" id="fN"> Solo nuevos</label>
+    <label><input type="checkbox" id="fX" checked> Ocultar ya escritos</label>
+    <label>Orden <select id="fO"><option value="pts">Puntaje</option><option value="precio">Precio</option><option value="min">Más cerca</option></select></label>
+    <span class="cnt" id="cnt"></span>
+  </div>
+</div></div>
+<main><div class="grid" id="grid"></div>
+<div id="mapaW" hidden>
+  <div class="mc"><label>Mapa de calor <select id="calor">
+    <option value="total">Precio total (mediana)</option><option value="pm2">Precio por m²</option>
+    <option value="pico">Minutos en hora pico (tarde)</option><option value="estrato">Estrato</option>
+    <option value="puntaje">Puntaje</option><option value="n">Cantidad de avisos</option><option value="">Sin calor</option></select></label>
+    <span class="ley" id="ley"></span></div>
+  <div id="mapa"></div>
+  <p class="mapnote">El calor usa todos los avisos vigentes (no solo los tops, sin Airbnb salvo en "Cantidad"): celdas de ~500 m con la mediana, mínimo 2 avisos por celda. Los puntos son los tops con los filtros de arriba; el color dice las estrellas (oscuro = mejor). El círculo es la referencia.</p>
+</div></main>
+<script>
+/*DATOS*/
+const $=s=>document.querySelector(s);
+const m=n=>n==null?'s/d':'$'+Math.round(n).toLocaleString('es-CO');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let hechos={};try{hechos=JSON.parse(localStorage.getItem('tops-escritos')||'{}')}catch(e){}
+const guardar=()=>{try{localStorage.setItem('tops-escritos',JSON.stringify(hechos))}catch(e){}};
+let sel=new Set();
+$('#sub').innerHTML=`Corrida del ${esc(META.fecha)} · los ${META.por_zona} mejores de cada zona por puntaje (los descartados y los caídos no salen). El número de cada zona es cuántos tiene en total.
+Minutos en carro hasta ${esc(META.ref)}; "pico" es la estimación a las 18:00. El botón de WhatsApp abre el chat con la cotización ya escrita: el envío lo haces tú. "Escrito ✓" se guarda en este navegador.`+
+(META.wa_val?' Los números marcados "✓ en WhatsApp" se probaron en WhatsApp Web; los que dicen "no está en WhatsApp" no tienen cuenta.':'');
+const zs=$('#zs');
+const bt=(z,txt)=>{const b=document.createElement('button');b.dataset.z=z;b.innerHTML=txt;b.setAttribute('aria-pressed',z===''?'true':'false');zs.appendChild(b)};
+bt('','Todas');Z.forEach(z=>bt(z,`${esc(z)}<small>${D.filter(x=>x.zona===z).length}/${META.conteo[z]}</small>`));
+zs.onclick=e=>{const b=e.target.closest('button');if(!b)return;const z=b.dataset.z;
+  if(z==='')sel.clear();else sel.has(z)?sel.delete(z):sel.add(z);
+  zs.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.z===''?String(!sel.size):String(sel.has(x.dataset.z))));pintar()};
+function tarjeta(x){
+  const adm=x.admin!=null?`canon ${m(x.canon)} + admin ${m(x.admin)}`:(x.fuente==='airbnb'?'mes todo incluido':'admin por confirmar');
+  const ch=[x.area?`${Math.round(x.area)} m²`:'m² s/d',`${x.habs??'?'} hab · ${x.banos??'?'} baños`,x.estrato?`estrato ${x.estrato}`:'estrato s/d',
+    x.min_carro!=null?`${x.min_carro} min carro`+(x.pico?` · pico ${x.pico}`:''):'min s/d'].map(c=>`<i>${c}</i>`);
+  ch.push(x.parq==='confirmado'?'<i class="ok">parqueadero</i>':x.parq==='no'?'<i class="bad">sin parqueadero</i>':'<i class="av">parqueadero s/d</i>');
+  if(x.tipo==='apartaestudio'||x.habs===0)ch.push('<i class="av">apartaestudio</i>');
+  if(x.amob)ch.push('<i>amoblado</i>');
+  let wa='';
+  if(x.fuente==='airbnb'){wa=`<div class="wab"><a class="btn" href="${esc(x.url)}" target="_blank" rel="noopener">Escribir por Airbnb</a></div>`}
+  else if(x.num&&x.wa_ok!==false){const n=x.num.slice(2);
+    wa=`<div class="wab"><a class="btn wa ${x.fiable?'':'dudoso'}" data-id="${esc(x.id)}" href="https://wa.me/${x.num}?text=${encodeURIComponent(x.msg)}" target="_blank" rel="noopener">WhatsApp ${n.slice(0,3)} ${n.slice(3,6)} ${n.slice(6)}</a><button class="btn cp" data-id="${esc(x.id)}">Copiar mensaje</button><button class="btn mk" data-id="${esc(x.id)}">${hechos[x.id]?'Escrito ✓':'Marcar escrito'}</button></div>
+    <div class="wao ${x.wa_ok?'ok':x.fiable?'':'av'}">${x.wa_ok?`✓ en WhatsApp${x.wa_nombre&&!x.wa_nombre.startsWith('+')?' como «'+esc(x.wa_nombre)+'»':' (sin nombre de negocio)'} · `:''}${esc(x.origen)}</div>`}
+  else{wa=`<div class="wab"><a class="btn" href="${esc(x.url)}" target="_blank" rel="noopener">Abrir aviso para escribir</a><button class="btn cp" data-id="${esc(x.id)}">Copiar mensaje</button><button class="btn mk" data-id="${esc(x.id)}">${hechos[x.id]?'Escrito ✓':'Marcar escrito'}</button></div>
+    <div class="wao ${x.wa_ok===false?'bad':''}">${x.wa_ok===false?`El ${esc(x.num)} no está en WhatsApp: escribir por el aviso`:esc(x.origen||'El portal no da el número')}</div>`}
+  return `<article class="${hechos[x.id]?'hecho':''}">
+  <a class="foto" href="${esc(x.url)}" target="_blank" rel="noopener">${x.img?`<img src="${esc(x.img)}" alt="" loading="lazy">`:''}<span class="rk">${esc(x.zona.split(' (')[0])} #${x.rk}</span>${x.nuevo?'<span class="nv">Nuevo</span>':''}</a>
+  <div class="cu"><div class="pr"><b>${m(x.total)}</b><span>${adm}</span></div>
+  <div class="ub">${esc(x.barrio||x.zona)}</div>
+  <div class="ch">${ch.join('')}</div>
+  ${x.vivo==='ok'?'<div class="wao ok">✓ Aviso revisado en vivo hoy: sigue publicado con este precio</div>':x.vivo==='dudoso'?`<div class="wao av">Revisión en vivo dudosa: ${esc(x.vivo_motivo)}</div>`:x.fuente!=='airbnb'?'<div class="wao">Sin revisar en vivo</div>':''}
+  ${x.nota?`<div class="nota">${esc(x.nota)}</div>`:''}
+  <div class="pie"><span>${esc(x.contacto||x.fuente)}</span><span>${'★'.repeat(x.est||0)} · ${x.pts}</span></div>
+  <a class="ver" href="${esc(x.url)}" target="_blank" rel="noopener">Ver aviso · ${esc(x.fuente)}</a>
+  ${wa}
+  ${x.msg?`<details><summary>Ver mensaje</summary><pre>${esc(x.msg)}</pre></details>`:''}</div></article>`}
+let VISTA='t',MAPA=null,CAPA=null,CCAPA=null;
+document.querySelector('.vs').onclick=e=>{const b=e.target.closest('button');if(!b)return;VISTA=b.dataset.v;
+  document.querySelectorAll('.vs button').forEach(x=>x.setAttribute('aria-selected',x===b));pintar()};
+const oscuro=()=>matchMedia('(prefers-color-scheme: dark)').matches;
+const RC=['#cde2fb','#86b6ef','#3987e5','#1c5cab','#0d366b'],RO=['#184f95','#256abf','#3987e5','#6da7ec','#b7d3f6'];
+const med=a=>{const s=[...a].sort((x,y)=>x-y),k=s.length>>1;return s.length%2?s[k]:(s[k-1]+s[k])/2};
+const CAL={total:{i:2,f:v=>m(v)},pm2:{f:v=>m(v)+'/m²'},pico:{i:4,f:v=>Math.round(v)+' min'},estrato:{i:7,f:v=>String(Math.round(v*2)/2).replace('.',',')},puntaje:{i:5,f:v=>String(Math.round(v*10)/10).replace('.',',')},n:{f:v=>String(v)}};
+function calor(){
+  if(CCAPA)CCAPA.remove();CCAPA=L.layerGroup().addTo(MAPA);const k=$('#calor').value,ley=$('#ley');if(!k){ley.innerHTML='';return}
+  const paso=.0045,cel=new Map();
+  for(const h of H){if(k!=='n'&&h[6])continue;const v=k==='pm2'?(h[2]&&h[3]?h[2]/h[3]:null):k==='n'?1:h[CAL[k].i];if(v==null)continue;
+    const key=Math.floor(h[0]/paso)+','+Math.floor(h[1]/paso);if(!cel.has(key))cel.set(key,[]);cel.get(key).push(v)}
+  const cs=[...cel].filter(([,a])=>a.length>=(k==='n'?1:2)).map(([key,a])=>{const[i,j]=key.split(',').map(Number);return{i,j,n:a.length,val:k==='n'?a.length:med(a)}});
+  if(!cs.length){ley.textContent='Sin datos';return}
+  const vals=cs.map(c=>c.val).sort((x,y)=>x-y),cortes=[...new Set([1,2,3,4].map(q=>vals[Math.floor(q/5*vals.length)]))],R=oscuro()?RO:RC;
+  const bin=v=>Math.min(4,Math.round(cortes.filter(c=>v>c).length*4/Math.max(1,cortes.length)));
+  for(const c of cs)L.rectangle([[c.i*paso,c.j*paso],[(c.i+1)*paso,(c.j+1)*paso]],{stroke:false,fillColor:R[bin(c.val)],fillOpacity:.55})
+    .bindTooltip(`${CAL[k].f(c.val)} · ${c.n} avisos`).addTo(CCAPA);
+  ley.innerHTML=[vals[0],...cortes].map((c,i)=>`<b style="background:${R[Math.min(4,Math.round(i*4/Math.max(1,cortes.length)))]}"></b>${i?'&gt; ':''}${CAL[k].f(c)}`).join(' ');
+}
+function mapa(xs){
+  if(!window.L){$('#mapa').innerHTML='<p class="vacio">No cargó el mapa (¿sin internet?).</p>';return}
+  if(!MAPA){MAPA=L.map('mapa').setView(META.refp,12);
+    const MP=META.mapa||{},base=(oscuro()?MP.oscuro:MP.claro)||`https://basemaps.cartocdn.com/${oscuro()?'dark_all':'rastertiles/voyager'}/{z}/{x}/{y}.png`;
+    L.tileLayer(base+(MP.clave?`?key=${encodeURIComponent(MP.clave)}`:''),{maxZoom:19,attribution:'© OpenStreetMap · © CARTO'}).addTo(MAPA);
+    L.circleMarker(META.refp,{radius:9,color:'#b91c1c',weight:3,fillOpacity:0}).bindTooltip(META.ref).addTo(MAPA);
+    $('#calor').onchange=calor;calor()}
+  setTimeout(()=>MAPA.invalidateSize(),50);
+  if(CAPA)CAPA.remove();CAPA=L.layerGroup().addTo(MAPA);
+  const col=['#94a3b8','#94a3b8','#60a5fa','#2563eb','#1e3a8a','#0f172a'];
+  for(const x of xs){if(!x.lat)continue;
+    L.circleMarker([x.lat,x.lon],{radius:x.est>=4?8:6,color:'#fff',weight:1.5,fillColor:x.fuente==='airbnb'?'#e11d48':col[x.est||0],fillOpacity:.95}).addTo(CAPA)
+     .bindPopup(`<b>${m(x.total)}</b> · ${x.area?Math.round(x.area)+' m²':'m² s/d'} · ${x.habs??'?'} hab<br>${esc(x.barrio||x.zona)} · ${esc(x.zona)} #${x.rk}<br>${x.min_carro??'?'} min carro${x.pico?' · pico '+x.pico:''}<br>${x.num&&x.wa_ok!==false?`<a href="https://wa.me/${x.num}?text=${encodeURIComponent(x.msg)}" target="_blank" rel="noopener">WhatsApp</a> · `:''}<a href="${esc(x.url)}" target="_blank" rel="noopener">Ver aviso</a>`)}
+}
+function pintar(){
+  const P=+$('#fP').value||0,H=+$('#fH').value||0,M=+$('#fM').value||0,o=$('#fO').value;
+  let xs=D.filter(x=>(!sel.size||sel.has(x.zona))&&(!P||(x.total||0)<=P)&&(!H||(x.habs||0)>=H)&&(!M||(x.min_carro!=null&&x.min_carro<=M))
+    &&(!$('#fQ').checked||x.parq==='confirmado')&&(!$('#fW').checked||(x.num&&x.wa_ok!==false))
+    &&(!$('#fE').checked||!(x.tipo==='apartaestudio'||x.habs===0))&&(!$('#fN').checked||x.nuevo)&&(!$('#fX').checked||!hechos[x.id]));
+  xs.sort(o==='precio'?(a,b)=>(a.total||9e9)-(b.total||9e9):o==='min'?(a,b)=>(a.min_carro??99)-(b.min_carro??99):(a,b)=>b.pts-a.pts);
+  $('#grid').hidden=VISTA!=='t';$('#mapaW').hidden=VISTA!=='m';if(VISTA==='m')mapa(xs);
+  $('#grid').innerHTML=xs.length?xs.map(tarjeta).join(''):'<p class="vacio">Nada con estos filtros.</p>';
+  const esc_=Object.keys(hechos).length;
+  $('#cnt').textContent=`${xs.length} avisos · ${esc_} escritos`;
+}
+document.querySelectorAll('.fs select,.fs input').forEach(e=>e.onchange=pintar);
+document.addEventListener('click',ev=>{
+  const c=ev.target.closest('.cp');if(c){const x=D.find(y=>y.id===c.dataset.id);
+    navigator.clipboard.writeText(x.msg).then(()=>{const t=c.textContent;c.textContent='Copiado ✓';setTimeout(()=>c.textContent=t,1500)});return}
+  const k=ev.target.closest('.mk');if(k){const id=k.dataset.id;hechos[id]?delete hechos[id]:hechos[id]=new Date().toISOString().slice(0,16);guardar();pintar();return}
+});
+pintar();
+</script></body></html>
