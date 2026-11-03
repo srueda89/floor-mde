@@ -19,8 +19,9 @@ También se puede clonar en cualquier carpeta y usar sin Claude. Después, ajust
 
 ## Qué hace
 
-- **Junta avisos** de portales (fincaraiz, metrocuadrado, ciencuadras, espaciourbano, houm) y de la web propia de inmobiliarias (Alberto Álvarez, Arrendamientos Santa Fe, Prointegral, entre otras).
-- **Descarta** lo que no cumple los límites duros: precio total con administración, área mínima, doble ambiente (no apartaestudios ni lofts), parqueadero confirmado y tiempo máximo en carro a un punto de referencia.
+- **Junta avisos** de portales (fincaraiz, metrocuadrado, ciencuadras, espaciourbano, houm, puntopropiedad), de la web propia de unas 20 inmobiliarias (Alberto Álvarez, Santa Fe, Prointegral, Escala, Ábaco, Uribienes…) y de **Airbnb** como mes de prueba.
+- **Zonas** (estrato 3 en adelante): El Poblado, Envigado, Laureles / Estadio, Belén, La América / Floresta, San Diego, Guayabal, Centro, Barrio Colombia, Buenos Aires, Robledo / Pilarica, Itagüí, Sabaneta y Bello. Cada barrio se asigna a su zona en `arriendos.py` → `ZONA_POR_BARRIO_MDE`.
+- **Descarta** lo que no cumple los límites duros de `config.json` → `criterios`: precio total con administración (hoy $5M), área mínima (30 m²), tiempo máximo en carro a la referencia (30 min a CC Oviedo), estrato 1–2 y barrios excluidos. Doble ambiente y parqueadero se pueden volver obligatorios (`solo_doble_ambiente`, `requiere_parqueadero`); hoy solo restan puntaje.
 - **Calcula tiempos reales** en carro y a pie hasta la referencia por calles (OSRM de OpenStreetMap), con un factor de tráfico configurable.
 - **Completa datos** que el listado no trae: administración, estrato y WhatsApp desde la ficha de cada aviso (una sola vez por aviso).
 - **Une duplicados**: el mismo inmueble publicado en varios portales sale una vez, con enlaces a los demás.
@@ -34,9 +35,25 @@ También se puede clonar en cualquier carpeta y usar sin Claude. Después, ajust
 - **Tarjetas** con precio total, canon + administración, m², estrato, minutos a la referencia, características y costo de entrada estimado.
 - **Filtros** por zona, tipo, portal, estrellas, rangos de precio, área, distancia y puntaje, conjunto cerrado, amoblado, contacto y características. Botón ↺ Reset.
 - **Mapa** con todos los avisos filtrados y círculos de distancia a la referencia.
+- **Mapa de calor** por celdas de ~500 m: precio total, precio por m², área, minutos en hora pico, estrato, puntaje, cantidad de avisos y Airbnb contra arriendo.
 - **Comparar ★**: tabla lado a lado de los favoritos.
 - **Seguimiento por aviso**: favorito, descartado, estado del contacto (contactado, cotización recibida, visita…), precio cotizado y nota. Se guarda en el navegador; se puede exportar e importar en JSON.
 - **Contacto**: "Pedir cotización por WhatsApp" abre el chat con un mensaje ya escrito que pregunta solo lo que falta (administración, estrato, fecha de entrada, requisitos…). El envío lo hace la persona. También "Copiar mensaje" y "Ruta a la referencia" en Google Maps.
+
+## Tops por zona
+
+`python -I tops.py --abrir` arma `reportes/tops.html` con la última corrida: los 25 mejores de cada zona por puntaje (`--por-zona N` cambia la cantidad), sin los descartados ni los que ya no están publicados.
+
+- **Filtros**: zona (una o varias), total máximo, habitaciones, minutos, parqueadero confirmado, solo con WhatsApp, ocultar apartaestudios y solo nuevos.
+- **Mapa**: los tops como puntos sobre el mapa de calor de todos los avisos vigentes.
+- **Cada tarjeta**: botón de WhatsApp con la cotización ya escrita, "Copiar mensaje" y "Marcar escrito" (se guarda en el navegador y oculta lo ya contactado). También dice si el aviso se revisó en vivo y de dónde salió el número.
+- **La zona** se toma del barrio, no de la búsqueda del portal.
+
+Para dejarla validada antes de escribir:
+
+1. `python -I auditar.py --todos --ids data/tops_ids.json` revisa en vivo solo los avisos de los tops (`tops.py` deja esa lista).
+2. Los números se prueban en WhatsApp Web: se abre `web.whatsapp.com/send?phone=…` sin escribir nada y se anota si existe y con qué nombre en `data/whatsapp_validado.json` (`{"573…": {"ok": true, "nombre": "…"}}`). Claude lo hace desde Chrome con la skill.
+3. `python -I tops.py` otra vez: marca "✓ en WhatsApp como «…»" y oculta los caídos.
 
 ## Chats de WhatsApp listos
 
@@ -62,11 +79,13 @@ python -I arriendos.py --log data/tarea.log       # igual, con la salida a un ar
 python -I arriendos.py --solo fincaraiz --sin-guardar   # probar una fuente sin tocar el estado
 python -I arriendos.py --regenerar --abrir        # rearmar el reporte con la config actual, sin descargar nada
 python -I whatsapp.py --abrir                     # deja listos los chats de WhatsApp (favoritos o top 15) en Chrome
+python -I tops.py --abrir                         # los 25 mejores por zona, con mapa y WhatsApp
 python -I auditar.py                              # cobertura por fuente, incoherencias y muestra en vivo
+python -I auditar.py --todos [--ids lista.json]   # validar en vivo todos los vigentes (o solo una lista)
 python -I validar_ubicacion.py                    # avisos cuyo barrio no cuadra con el pin del mapa
 ```
 
-Una corrida completa tarda entre 15 y 30 minutos la primera vez (lee fichas y calcula rutas). Las siguientes son más rápidas porque reutilizan lo ya leído.
+Con la zona amplia y el tope de $5M, una corrida completa lee unos 23.000 avisos y tarda unas 4 horas: cada sitio recibe una petición a la vez, con pausa. La primera corrida en un equipo nuevo tarda más porque lee fichas y calcula rutas. Las siguientes reutilizan lo ya leído.
 
 ### Corrida diaria
 
@@ -76,10 +95,9 @@ Una corrida completa tarda entre 15 y 30 minutos la primera vez (lee fichas y ca
 
 ```powershell
 $dir = "C:\ruta\a\floor-mde"; $py = (Get-Command pythonw).Source
-uta\floor-mde"; $py = (Get-Command pythonw).Source
 $accion = New-ScheduledTaskAction -Execute $py -Argument "-I arriendos.py --abrir --log data\tarea.log" -WorkingDirectory $dir
 $cuando = New-ScheduledTaskTrigger -Daily -At 7:00
-$ajustes = New-ScheduledTaskSettingsSet -WakeToRun -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Minutes 90) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+$ajustes = New-ScheduledTaskSettingsSet -WakeToRun -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 6) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
 Register-ScheduledTask -TaskName "floor-mde" -Action $accion -Trigger $cuando -Settings $ajustes
 ```
 
@@ -97,9 +115,9 @@ Todo está en `config.json`:
 
 | Sección | Para qué |
 |---|---|
-| `criterios` | Límites duros: `precio_max` (con admin), `area_min_duro`, `solo_doble_ambiente`, `requiere_parqueadero`, `max_min_carro`, `excluir_municipios`, `anunciantes_solo_web_propia`. |
-| `zona` | Caja de coordenadas y barrios válidos (para avisos sin coordenadas). |
-| `preferencias` | Punto de `referencia`, precio y área ideales, zonas preferidas, zonas vigiladas y los `pesos` del puntaje. Solo ordena; no descarta. |
+| `criterios` | Límites duros: `precio_max` (con admin), `area_min_duro`, `max_min_carro`, `estrato_min` (sin dato pasa), `excluir_barrios`, `excluir_municipios`, `solo_doble_ambiente`, `requiere_parqueadero`, `parqueadero_opcional` (fuentes donde no se exige), `anunciantes_solo_web_propia`. |
+| `zona` | Caja de coordenadas, zonas válidas y barrios válidos (para avisos sin coordenadas). Cada fuente tiene además sus rutas de búsqueda por zona en `fuentes`. |
+| `preferencias` | Punto de `referencia`, precio y área ideales, `tope_suave` (desde ahí resta por cada 100k), zonas preferidas, zonas vigiladas y los `pesos` del puntaje. Solo ordena; no descarta. |
 | `preferencias.rutas` | Factor de tráfico y minutos máximos en carro y a pie. |
 | `contacto` | Texto del mensaje de WhatsApp, preguntas según lo que falte, fecha de mudanza, estimación de costos de entrada y directorio de WhatsApp de inmobiliarias. |
 | `fuentes` | Cada fuente con `activa`, notas y parámetros de búsqueda. |
@@ -112,6 +130,10 @@ Los valores personales que no deben ir al repo (por ejemplo la clave de CARTO en
 ```
 arriendos.py             scraper, filtros, puntaje, rutas y reporte
 plantilla_reporte.html   plantilla del reporte (filtros, mapa, comparador, seguimiento)
+tops.py                  arma reportes/tops.html: los mejores por zona, con filtros, mapa y WhatsApp
+plantilla_tops.html      plantilla de la página de tops
+barrios_perfil.json      perfil por zona (ambiente, "ojo", acceso, minutos extra en hora pico); se edita a mano
+carros.py / carros.json  aparte: comparador de carros → reportes/carros.html
 whatsapp.py              arma reportes/whatsapp.html: un chat por número, mensaje de cotización ya escrito
 auditar.py               auditoría de datos y muestra en vivo contra el aviso publicado
 validar_ubicacion.py     barrio vs. coordenadas (OpenStreetMap)
@@ -120,7 +142,7 @@ SKILL.md                 instrucciones para usarlo como skill de Claude Code
 config.local.example.json  plantilla de valores personales (config.local.json, ignorado)
 ESTADO.md                bitácora: qué se hizo, decisiones y pendientes
 data/                    (ignorado) estado, favoritos, cachés de fichas, rutas y geocodificación
-reportes/                (ignorado) reportes HTML y CSV
+reportes/                (ignorado) reportes HTML y CSV; ultimo.html y tops.html se suben con git add -f
 ```
 
 ## Fuentes
@@ -133,8 +155,15 @@ reportes/                (ignorado) reportes HTML y CSV
 | espaciourbano | HTML por barrio + ficha para WhatsApp y estrato | Sin coordenadas. |
 | albertoalvarez, prointegral, houm | API JSON de su propia web | — |
 | arrendamientossantafe | HTML con filtro de precio | WhatsApp general de la inmobiliaria. |
+| wasi, simi, spa_domus, bemsa, duquegiraldo, escala, arrendamientosenvigado | Plataformas que comparten varias inmobiliarias (se agregan dominios en `config.json`) | Buscan por municipio (Medellín, Envigado, Itagüí). |
+| puntopropiedad | HTML por zona | Cobertura parcial (tope de páginas). |
+| airbnb | Búsqueda por mapa en cuadros, precio mensual de 30 noches | Mes de prueba para después negociar arriendo directo. Se ordena aparte y no exige parqueadero. Se escribe por la plataforma. |
 
 Descartadas: Mercado Libre (anti-bots), Mitula / Trovit / Properati (bloqueo), getvico (coliving).
+
+## Los reportes en el repo
+
+`reportes/ultimo.html` y `reportes/tops.html` son autocontenidos: los avisos van dentro del HTML, así que se abren sin `data/`. Necesitan internet para las fotos (de los portales), el mapa base (CARTO) y Leaflet (CDN). Lo que se marca en el navegador (escritos, favoritos, seguimiento) queda solo en ese navegador; el reporte completo tiene "Exportar seguimiento" para moverlo. `data/` no va al repo: solo hace falta para la siguiente corrida (lo ya visto, cachés y datos personales).
 
 ## Buen uso
 
