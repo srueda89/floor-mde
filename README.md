@@ -34,7 +34,7 @@ También se puede clonar en cualquier carpeta y usar sin Claude. Después, ajust
    Sin este paso todo sale como "nuevo" y se pierde el historial de precios. Las cachés (`data/cache_*.json`) no van: se rehacen solas y por eso la primera corrida tarda más.
 
    Lo marcado en el navegador se mueve con **Exportar / Importar seguimiento** en el reporte.
-5. **Probar** sin tocar nada: `python -I arriendos.py --solo garantia --sin-guardar`.
+5. **Probar** sin tocar nada: `python -I arriendos.py --breve --solo houm --sin-guardar` (menos de 2 min; debe terminar con "Leídos … · vigentes …" mayores que 0). No repetir la prueba muchas veces seguidas: los portales bloquean.
 6. **Ver lo último sin descargar:** abrir `reportes/ultimo.html` o `reportes/tops.html`, que vienen en el repo.
 7. **Con Claude Code:** abrir una sesión nueva y pedir "revisa los arriendos"; la skill `floor-mde` se carga sola.
 
@@ -42,7 +42,7 @@ Para dejar el estado al día en el repo después de una corrida:
 
 ```bash
 python -I -c "import gzip,shutil;shutil.copyfileobj(open('data/vistos.json','rb'),gzip.open('data/vistos.json.gz','wb'))"
-git add -f data/ultimo.json data/vistos.json.gz data/marcas.json data/validacion.json data/whatsapp_validado.json data/whatsapp_listos.json reportes/ultimo.html reportes/ultimo.csv reportes/tops.html
+git add -f data/barrios_geo.json data/ultimo.json data/vistos.json.gz data/marcas.json data/validacion.json data/whatsapp_validado.json data/whatsapp_listos.json reportes/ultimo.html reportes/ultimo.csv reportes/tops.html
 ```
 
 No correrlo en dos PC a la vez: el estado solo se comparte por el repo, así que primero `git pull` y al terminar subirlo.

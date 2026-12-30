@@ -2423,7 +2423,8 @@ def main():
     crudos, errores, conteo_fuente = [], {}, {}
     sin = {s.strip() for s in (args.sin or "").split(",") if s.strip()}
     if args.breve:
-        sin |= {"ciencuadras", "metrocuadrado"} - {args.solo}
+        if not args.solo:
+            sin |= {"ciencuadras", "metrocuadrado"}
         limitar_breve(cfg)
     parcial = os.path.join(DATA, "parcial", ahora[:10])
     if args.paralelo and not args.sin_guardar:
