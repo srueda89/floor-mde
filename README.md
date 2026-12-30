@@ -27,22 +27,25 @@ También se puede clonar en cualquier carpeta y usar sin Claude. Después, ajust
    ```
    En macOS / Linux: `gh repo clone srueda89/floor-mde ~/.claude/skills/floor-mde`. Si lo último no está en `main`, cambiar a la rama `reporte/AAAA-MM-DD` más reciente (`git branch -r`).
 3. **Clave del mapa (opcional):** copiar `config.local.example.json` a `config.local.json` y poner la clave de CARTO. Sin clave el mapa igual funciona.
-4. **Traer lo personal del PC anterior.** `data/` no va al repo, salvo `data/ultimo.json`. Copiar a mano (USB o nube privada) dentro de `data/`:
-
-   | Archivo | Tamaño aprox. | Si no se copia |
-   |---|---|---|
-   | `marcas.json` | 11 KB | Se pierden favoritos, descartes y notas |
-   | `whatsapp_validado.json`, `whatsapp_listos.json` | 12 KB | Se repiten validaciones y chats ya preparados |
-   | `validacion.json` | 1 MB | Se vuelve a revisar todo en vivo |
-   | `vistos.json` | 70 MB | Todo sale como "nuevo" y se pierde el historial de precios |
-   | `cache_*.json` y demás cachés | varía | La primera corrida tarda más |
+4. **Restaurar el estado.** El repo ya trae favoritos y notas (`data/marcas.json`), la validación en vivo y los WhatsApp revisados. El historial de avisos va comprimido; descomprimirlo una vez:
+   ```bash
+   python -I -c "import gzip,shutil;shutil.copyfileobj(gzip.open('data/vistos.json.gz'),open('data/vistos.json','wb'))"
+   ```
+   Sin este paso todo sale como "nuevo" y se pierde el historial de precios. Las cachés (`data/cache_*.json`) no van: se rehacen solas y por eso la primera corrida tarda más.
 
    Lo marcado en el navegador se mueve con **Exportar / Importar seguimiento** en el reporte.
 5. **Probar** sin tocar nada: `python -I arriendos.py --solo garantia --sin-guardar`.
 6. **Ver lo último sin descargar:** abrir `reportes/ultimo.html` o `reportes/tops.html`, que vienen en el repo.
 7. **Con Claude Code:** abrir una sesión nueva y pedir "revisa los arriendos"; la skill `floor-mde` se carga sola.
 
-No correrlo en dos PC a la vez: cada uno lleva su propio `vistos.json` y no se sincronizan.
+Para dejar el estado al día en el repo después de una corrida:
+
+```bash
+python -I -c "import gzip,shutil;shutil.copyfileobj(open('data/vistos.json','rb'),gzip.open('data/vistos.json.gz','wb'))"
+git add -f data/ultimo.json data/vistos.json.gz data/marcas.json data/validacion.json data/whatsapp_validado.json data/whatsapp_listos.json reportes/ultimo.html reportes/ultimo.csv reportes/tops.html
+```
+
+No correrlo en dos PC a la vez: el estado solo se comparte por el repo, así que primero `git pull` y al terminar subirlo.
 
 ## Qué hace
 
@@ -191,7 +194,7 @@ artefacto/               página publicada: fuente, datos, miniaturas y validaci
 SKILL.md                 instrucciones para usarlo como skill de Claude Code
 config.local.example.json  plantilla de valores personales (config.local.json, ignorado)
 ESTADO.md                bitácora: qué se hizo, decisiones y pendientes
-data/                    (ignorado, salvo ultimo.json) estado, favoritos, cachés de fichas, rutas y geocodificación
+data/                    estado y favoritos (se suben con git add -f); cachés, rutas y geocodificación ignoradas
 reportes/                (ignorado) reportes HTML y CSV; ultimo.html y tops.html se suben con git add -f
 ```
 
@@ -213,7 +216,7 @@ Descartadas: Mercado Libre (anti-bots), Mitula / Trovit / Properati (bloqueo), g
 
 ## Los reportes en el repo
 
-`reportes/ultimo.html` y `reportes/tops.html` son autocontenidos: los avisos van dentro del HTML, así que se abren sin `data/`. Necesitan internet para las fotos (de los portales), el mapa base (CARTO) y Leaflet (CDN). Lo que se marca en el navegador (escritos, favoritos, seguimiento) queda solo en ese navegador; el reporte completo tiene "Exportar seguimiento" para moverlo. `data/` no va al repo: solo hace falta para la siguiente corrida (lo ya visto, cachés y datos personales).
+`reportes/ultimo.html` y `reportes/tops.html` son autocontenidos: los avisos van dentro del HTML, así que se abren sin `data/`. Necesitan internet para las fotos (de los portales), el mapa base (CARTO) y Leaflet (CDN). Lo que se marca en el navegador (escritos, favoritos, seguimiento) queda solo en ese navegador; el reporte completo tiene "Exportar seguimiento" para moverlo. De `data/` solo se sube el estado que hace falta en otro PC (ver "Usarlo en otro PC").
 
 ## Buen uso
 
