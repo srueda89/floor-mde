@@ -512,7 +512,8 @@ function render() {
 }
 
 function card(d) {
-  const adm = d.admin != null ? `canon ${fmt(d.canon)} + admin ${fmt(d.admin)}` : (d.admin_nota || 'admin sin dato');
+  const adm = d.admin != null ? `canon ${fmt(d.canon)} + admin ${fmt(d.admin)}`
+    : (d.admin_nota || 'admin sin dato') + (d.admin_est ? ` · estimada ≈ ${fmt(d.admin_est)} (total ≈ ${fmt(d.total_est)})` : '');
   const specs = [d.area ? `${Math.round(d.area)} m²` : 'm² ?', d.habs != null && `${d.habs} hab`, d.banos != null && `${d.banos} baños`,
     d.parqueaderos ? `${d.parqueaderos} parq` : null, d.estrato ? `estrato ${d.estrato}` : 'estrato ?', d.piso && `piso ${d.piso}`,
     d.area && d.total ? `${fmt(d.total / d.area)}/m²` : null].filter(Boolean).join(' · ');
@@ -826,7 +827,7 @@ function pintarComparador() {
     ['', d => d.img ? `<img src="${esc(d.img)}" alt="" loading="lazy">` : ''],
     ['Barrio', d => `<b>${esc(d.barrio || d.zona)}</b><br><small>${esc(d.zona)} · ${esc(d.tipo)}</small>`],
     ['Total con admin', d => `<b>${fmt(d.total)}</b>`],
-    ['Canon + admin', d => d.admin != null ? `${fmt(d.canon)} + ${fmt(d.admin)}` : esc(d.admin_nota || 'admin ?')],
+    ['Canon + admin', d => d.admin != null ? `${fmt(d.canon)} + ${fmt(d.admin)}` : esc(d.admin_nota || 'admin ?') + (d.admin_est ? ` (≈ ${fmt(d.admin_est)})` : '')],
     ['Cotizado', d => seg(d.id).precio ? fmt(+seg(d.id).precio) : '—'],
     ['Entrada estimada', d => esc(estimacion(d).split(' · ')[0].replace('Entrada nov ≈ ', ''))],
     ['Área', d => d.area ? `${Math.round(d.area)} m²` : '?'],

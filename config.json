@@ -2,6 +2,10 @@
   "criterios": {
     "precio_max": 5000000,
     "precio_max_incluye_admin": true,
+    "area_max_apto": 400,
+    "habs_max_apto": 8,
+    "precio_m2_min": 12000,
+    "nota_datos_imposibles": "30/12: en apartamentos y apartaestudios, área > area_max_apto o habitaciones > habs_max_apto se borran (dato dudoso, no suman); total/m² < precio_m2_min descarta (habitaciones de coliving, precios de relleno).",
     "area_min": 40,
     "area_min_duro": 30,
     "area_ideal": 50,
@@ -71,6 +75,8 @@
   "preferencias": {
     "nota": "Lo que sube o baja el puntaje. Ajustar los pesos acá; no descarta nada.",
     "precio_ideal": 2200000,
+    "admin_estimada_pct": 0.11,
+    "nota_admin_estimada": "30/12: si el aviso no informa la administración, el puntaje usa canon × (1 + admin_estimada_pct). 0,11 = mediana de 154 avisos con admin conocida. No descarta; 0 lo apaga.",
     "area_ideal": 50,
     "area_min": 40,
     "referencia": {
