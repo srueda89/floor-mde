@@ -2108,10 +2108,62 @@ def perfil_y_pico(avisos, cfg):
             r["min_pico_pm"] = round(libre * hp["factor_pm"] + p.get("extra_pm", 0))
 
 
+def sanear_datos(r, c):
+    """Datos imposibles en apartamentos y apartaestudios (las casas y Airbnb no se tocan). Devuelve el motivo de
+    descarte o None. Un área o un número de habitaciones absurdos se borran (quedan en *_dudosa) para que no sumen
+    puntaje; un precio por m² imposible (habitaciones de coliving, precios de relleno como $1.111.111) descarta.
+    Umbrales en config.json → criterios: area_max_apto, habs_max_apto, precio_m2_min."""
+    if r["fuente"] == "airbnb" or r["tipo"] == "casa":
+        return None
+    if r.get("area") and r["area"] > c.get("area_max_apto", 400):
+        r["area_dudosa"], r["area"] = r["area"], None  # 752 m² por 3,7M: casi siempre un 75,2 mal digitado
+    if r.get("habs") and r["habs"] > c.get("habs_max_apto", 8):
+        r["habs_dudosa"], r["habs"] = r["habs"], None  # 20, 36, 100 habitaciones: el anunciante puso los m²
+    if r.get("area") and r.get("total") and r["total"] / r["area"] < c.get("precio_m2_min", 12000):
+        return "precio o área imposible"
+    return None
+
+
+def admin_estimada(avisos, cfg):
+    """Sin administración informada el total es solo el canon, y el tope "con admin" queda corto. Se estima la admin
+    como un % del canon (config.json → preferencias.admin_estimada_pct; 0,11 = mediana de los avisos que sí la
+    traen) y el puntaje usa ese total. No descarta: el tope duro sigue con el precio publicado."""
+    pct = cfg["preferencias"].get("admin_estimada_pct", 0)
+    for r in avisos:
+        r["admin_est"] = r["total_est"] = None
+        if pct and r["admin"] is None and r.get("admin_nota") == "admin no informada" and r.get("canon"):
+            r["admin_est"] = int(round(r["canon"] * pct, -4))
+            r["total_est"] = r["canon"] + r["admin_est"]
+
+
+ZONAS_MUNICIPIO = ("Envigado", "Itagüí", "Sabaneta", "Bello")
+
+
+def zona_por_barrio(avisos):
+    """La zona del portal sale de la búsqueda (fincaraiz pone un Calasanz en El Poblado). Si el barrio dice otra zona
+    de Medellín, o el aviso quedó en 'Otra' con un municipio conocido como barrio, manda el barrio. Los municipios
+    (Envigado, Itagüí, Sabaneta, Bello) y Airbnb se dejan como vienen. La zona del portal queda en zona_portal.
+    Devuelve cuántos cambiaron."""
+    n = 0
+    for r in avisos:
+        if r["fuente"] == "airbnb" or r.get("zona") in ZONAS_MUNICIPIO:
+            continue
+        b = r.get("barrio") or ""
+        zb = _zona_mde(b, b)
+        if zb != "Otra" and zb != r.get("zona"):
+            r["zona_portal"], r["zona"] = r.get("zona"), zb
+            n += 1
+    return n
+
+
 def filtros_finales(avisos, cfg):
     """No negociables que dependen de datos completados después (ruta, texto, parqueadero). Devuelve (pasan, descartes)."""
     c, descartes, pasan = cfg["criterios"], {}, []
     for r in avisos:
+        motivo = sanear_datos(r, c)
+        if motivo:
+            descartes[motivo] = descartes.get(motivo, 0) + 1
+            continue
         texto = norm(" ".join([r["titulo"], r["barrio"], r["comuna"], r.get("direccion") or "", r["url"]]))
         texto_largo = texto + " " + norm(r.get("resumen") or r.get("descripcion") or "")
         f = set(r["features"])
@@ -2160,14 +2212,15 @@ def puntaje(r, cfg):
     f = set(r["features"])
     s = 0.0
     area = r["area"]
+    tot = r.get("total_est") or r["total"]  # sin admin informada: canon + admin estimada (admin_estimada)
     if area is None:
         s += w["area_sin_dato"]
     elif area >= pr["area_ideal"]:
         s += w["area_ideal"]
     elif area < pr["area_min"]:
         s += w["area_chica"]
-    if r["total"]:
-        s += w["precio_ideal"] if r["total"] <= pr["precio_ideal"] else -w["precio_por_100k_extra"] * (r["total"] - pr["precio_ideal"]) / 100000
+    if tot:
+        s += w["precio_ideal"] if tot <= pr["precio_ideal"] else -w["precio_por_100k_extra"] * (tot - pr["precio_ideal"]) / 100000
     d, ref, rt = r.get("dist_km"), pr["referencia"], pr.get("rutas", {})
     if r.get("min_carro") is not None:  # tiempos reales por calles
         if r.get("min_pie") is not None and r["min_pie"] <= rt.get("pie_max_min", 20):
@@ -2196,10 +2249,10 @@ def puntaje(r, cfg):
         s += w["admin_informada"]
     if r["tipo"] == "apartaestudio" or r["habs"] == 0:
         s += w.get("no_doble_ambiente", 0)  # 03/11: ya no descarta, resta
-    if pr.get("tope_suave") and r["total"] and r["total"] > pr["tope_suave"]:
-        s -= w.get("sobre_tope_por_100k", 0) * (r["total"] - pr["tope_suave"]) / 100000
-    if r["total"] and area:
-        s += max(0.0, min(1.5, (60000 - r["total"] / area) / 20000))  # bonus por buen precio/m²
+    if pr.get("tope_suave") and tot and tot > pr["tope_suave"]:
+        s -= w.get("sobre_tope_por_100k", 0) * (tot - pr["tope_suave"]) / 100000
+    if tot and area:
+        s += max(0.0, min(1.5, (60000 - tot / area) / 20000))  # bonus por buen precio/m²
     return round(s, 1)
 
 
@@ -2267,7 +2320,8 @@ def escribir_reporte(vigentes, nuevos_ids, bajas_ids, meta, ruta):
                                    "contacto", "whatsapp", "telefono", "wa_en_aviso", "direccion", "piso", "dist_km",
                                    "dist_aprox", "wa_origen", "vigilada", "resumen", "punto", "min_carro", "min_pie",
                                    "lat", "lon", "estrellas", "ubic_dudosa", "min_carro_alt", "min_carro_pin",
-                                   "min_pico_am", "min_pico_pm", "perfil", "rescatado")}
+                                   "min_pico_am", "min_pico_pm", "perfil", "rescatado", "admin_est", "total_est",
+                                   "zona_portal", "area_dudosa", "habs_dudosa")}
         d["nuevo"] = r["id"] in nuevos_ids
         d["bajo"] = r["id"] in bajas_ids
         d["valid"] = validacion.get(r["id"])
@@ -2293,6 +2347,15 @@ def escribir_csv(vigentes, ruta):
 
 
 # ---------------------------------------------------------------- main
+
+def meta_publica(meta):
+    """meta sin valores de config.local.json (la clave de CARTO): data/ultimo.json se sube al repo con git add -f.
+    El HTML del reporte sí lleva la clave, porque el navegador la necesita para pedir el mapa."""
+    m = dict(meta)
+    if isinstance(m.get("mapa"), dict) and "clave" in m["mapa"]:
+        m["mapa"] = {k: v for k, v in m["mapa"].items() if k != "clave"}
+    return m
+
 
 def corregir_cc_viejo(r):
     """Avisos de ciencuadras guardados antes del 24/12 con la admin sumada dos veces. Correrla de nuevo no cambia nada."""
@@ -2330,6 +2393,10 @@ def regenerar(abrir=False):
     verificar_ubicacion(vs, cfg)
     tiempos_ruta(vs, previos, cfg)
     vs, desc = filtros_finales(vs, cfg)
+    n_zona = zona_por_barrio(vs)
+    if n_zona:
+        log(f"  zona corregida por el barrio: {n_zona} avisos")
+    admin_estimada(vs, cfg)
     perfil_y_pico(vs, cfg)
     desc.update(desc0)
     for r in vs:
@@ -2345,7 +2412,7 @@ def regenerar(abrir=False):
     escribir_reporte(vs, nuevos, set(u["bajas"]), meta, ruta)
     escribir_csv(vs, os.path.join(REPORTES, "ultimo.csv"))
     # 21/12: tops.py y artefacto/build_data.py leen ultimo.json; sin esto no veían el puntaje nuevo
-    guardar(os.path.join(DATA, "ultimo.json"), {"meta": u["meta"], "nuevos": u["nuevos"], "bajas": u["bajas"],
+    guardar(os.path.join(DATA, "ultimo.json"), {"meta": meta_publica(u["meta"]), "nuevos": u["nuevos"], "bajas": u["bajas"],
                                                 "vigentes": [{k: v for k, v in r.items() if k != "descripcion"} for r in vs]})
     log(f"Regenerado: {len(vs)} vigentes · descartes nuevos {desc}")
     if abrir:
@@ -2521,6 +2588,10 @@ def main():
     unicos, desc_finales = filtros_finales(unicos, cfg)
     unicos, desc_ab = fichas_airbnb(unicos, cfg)
     desc_finales.update(desc_ab)
+    n_zona = zona_por_barrio(unicos)
+    if n_zona:
+        log(f"  zona corregida por el barrio: {n_zona} avisos")
+    admin_estimada(unicos, cfg)
     perfil_y_pico(unicos, cfg)
     descartes.update(desc_finales)
     nuevos, bajas = set(), set()
@@ -2570,15 +2641,16 @@ def main():
         estado["meta"] = {"ultima_corrida": ahora}
         estado["ids_vistos"] = sorted(VISTOS_PREVIOS | set(por_id))
         guardar(os.path.join(DATA, "vistos.json"), estado)
-        guardar(os.path.join(DATA, "ultimo.json"), {"meta": meta, "nuevos": sorted(nuevos), "bajas": sorted(bajas),
+        guardar(os.path.join(DATA, "ultimo.json"), {"meta": meta_publica(meta), "nuevos": sorted(nuevos), "bajas": sorted(bajas),
                                                     "vigentes": [{k: v for k, v in r.items() if k != "descripcion"} for r in unicos]})
 
     os.makedirs(REPORTES, exist_ok=True)
     nombre = dt.datetime.now().strftime("%Y-%m-%d_%H%M") + (".prueba" if args.sin_guardar else "") + ".html"
     ruta = os.path.join(REPORTES, nombre)
     escribir_reporte(unicos, nuevos, bajas, meta, ruta)
-    escribir_reporte(unicos, nuevos, bajas, meta, os.path.join(REPORTES, "ultimo.html"))
-    escribir_csv(unicos, os.path.join(REPORTES, "ultimo.csv"))
+    if not args.sin_guardar:  # una prueba (--sin-guardar) no pisa el reporte de la última corrida completa
+        escribir_reporte(unicos, nuevos, bajas, meta, os.path.join(REPORTES, "ultimo.html"))
+        escribir_csv(unicos, os.path.join(REPORTES, "ultimo.csv"))
 
     log(f"\nLeídos {len(por_id)} · vigentes {len(unicos)} · nuevos {len(nuevos)} · bajaron {len(bajas)}")
     log(f"Descartes: {descartes}")
@@ -2597,4 +2669,7 @@ def main():
 if __name__ == "__main__":
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
+    if sys.version_info < (3, 10):  # el README pide 3.10+; en macOS el python3 del sistema suele ser 3.9
+        print(f"Aviso: floor-mde está probado con Python 3.10+ y este es {sys.version.split()[0]}. "
+              "Si algo falla, usar un Python más nuevo (p. ej. python3.12).", file=sys.stderr)
     sys.exit(main())

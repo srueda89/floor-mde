@@ -34,7 +34,7 @@ También se puede clonar en cualquier carpeta y usar sin Claude. Después, ajust
    Sin este paso todo sale como "nuevo" y se pierde el historial de precios. Las cachés (`data/cache_*.json`) no van: se rehacen solas y por eso la primera corrida tarda más.
 
    Lo marcado en el navegador se mueve con **Exportar / Importar seguimiento** en el reporte.
-5. **Probar** sin tocar nada: `python -I arriendos.py --breve --solo houm --sin-guardar` (menos de 2 min; debe terminar con "Leídos … · vigentes …" mayores que 0). No repetir la prueba muchas veces seguidas: los portales bloquean.
+5. **Probar** sin tocar nada: `python -I arriendos.py --breve --solo houm --sin-guardar` (menos de 2 min; debe terminar con "Leídos … · vigentes …" mayores que 0). Deja `reportes/AAAA-MM-DD_HHMM.prueba.html` y no toca `ultimo.html`, `ultimo.csv` ni `data/`. No repetir la prueba muchas veces seguidas: los portales bloquean.
 6. **Ver lo último sin descargar:** abrir `reportes/ultimo.html` o `reportes/tops.html`, que vienen en el repo.
 7. **Con Claude Code:** abrir una sesión nueva y pedir "revisa los arriendos"; la skill `floor-mde` se carga sola.
 
@@ -51,6 +51,9 @@ No correrlo en dos PC a la vez: el estado solo se comparte por el repo, así que
 
 - **Junta avisos** de portales (fincaraiz, metrocuadrado, ciencuadras, espaciourbano, houm, puntopropiedad), de la web propia de unas 20 inmobiliarias (Alberto Álvarez, Santa Fe, Prointegral, Escala, Ábaco, Uribienes…) y de **Airbnb** como mes de prueba.
 - **Zonas** (estrato 3 en adelante): El Poblado, Envigado, Laureles / Estadio, Belén, La América / Floresta, San Diego, Guayabal, Centro, Barrio Colombia, Buenos Aires, Robledo / Pilarica, Itagüí, Sabaneta y Bello. Cada barrio se asigna a su zona en `arriendos.py` → `ZONA_POR_BARRIO_MDE`.
+- **Limpia datos imposibles** en apartamentos: área > 400 m² o más de 8 habitaciones se borran (no suman puntaje) y un total por m² menor a $12.000 descarta (habitaciones de coliving, precios de relleno). Umbrales en `criterios`.
+- **Estima la administración** cuando el aviso no la informa (11 % del canon, `preferencias.admin_estimada_pct`): el puntaje usa ese total y la tarjeta lo muestra como "≈". No descarta.
+- **La zona sale del barrio** cuando el barrio dice otra zona de Medellín que la búsqueda del portal (la original queda en `zona_portal`).
 - **Descarta** lo que no cumple los límites duros de `config.json` → `criterios`: precio total con administración (hoy $5M), área mínima (30 m²), tiempo máximo en carro a la referencia (30 min a CC Oviedo), estrato 1–2 y barrios excluidos. Doble ambiente y parqueadero se pueden volver obligatorios (`solo_doble_ambiente`, `requiere_parqueadero`); hoy solo restan puntaje.
 - **Calcula tiempos reales** en carro y a pie hasta la referencia por calles (OSRM de OpenStreetMap), con un factor de tráfico configurable.
 - **Completa datos** que el listado no trae: administración, estrato y WhatsApp desde la ficha de cada aviso (una sola vez por aviso).
@@ -117,6 +120,7 @@ python -I tops.py --abrir                         # los 25 mejores por zona, con
 python -I auditar.py                              # cobertura por fuente, incoherencias y muestra en vivo
 python -I auditar.py --todos [--ids lista.json]   # validar en vivo todos los vigentes (o solo una lista)
 python -I validar_ubicacion.py                    # avisos cuyo barrio no cuadra con el pin del mapa
+python -I -m unittest discover -s tests -v        # pruebas (sin red, menos de 1 s)
 ```
 
 Con la zona amplia y el tope de $5M, una corrida completa lee unos 23.000 avisos y tarda unas 4 horas: cada sitio recibe una petición a la vez, con pausa. La primera corrida en un equipo nuevo tarda más porque lee fichas y calcula rutas. Las siguientes reutilizan lo ya leído. `--paralelo` lee varias fuentes a la vez (cada sitio sigue recibiendo una petición a la vez).
@@ -183,6 +187,7 @@ Los valores personales que no deben ir al repo (por ejemplo la clave de CARTO en
 ```
 arriendos.py             scraper, filtros, puntaje, rutas y reporte
 plantilla_reporte.html   plantilla del reporte (filtros, mapa, comparador, seguimiento)
+tests/                   pruebas con unittest (python -I -m unittest discover -s tests)
 tops.py                  arma reportes/tops.html: los mejores por zona, con filtros, mapa y WhatsApp
 plantilla_tops.html      plantilla de la página de tops
 barrios_perfil.json      perfil por zona (ambiente, "ojo", acceso, minutos extra en hora pico); se edita a mano
