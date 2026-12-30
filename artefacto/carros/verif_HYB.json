@@ -1,0 +1,671 @@
+[
+ {
+  "modelo": "Toyota Yaris HEV",
+  "tipo": "HEV",
+  "versiones": [
+   {
+    "version": "XL",
+    "precio_cop": 89900000,
+    "precio_fuente": "https://www.mercadolibre.com.co/tienda/yokomotor-colombia/carros/automatica/4x2/2027/_PriceRange_85000000COP-250000000COP",
+    "precio_fecha": "24-dic-2026"
+   },
+   {
+    "version": "XS",
+    "precio_cop": 96900000,
+    "precio_fuente": "toyota.com.co/cotizador/yaris-hb (precio sugerido vigente 01/12/2026-31/12/2026)",
+    "precio_fecha": "14-dic-2026",
+    "sin_confirmar": true
+   }
+  ],
+  "autonomia_txt": "~700 km por tanque (36 L)",
+  "consumo_txt": null,
+  "potencia_hp": 116,
+  "largo_mm": 3955,
+  "baul_l": 270,
+  "airbags": 7,
+  "adas": true,
+  "adas_txt": "Toyota Safety Sense 3.0: PCS/AEB (vehiculos, peatones, ciclistas, motos), ACC desde 0 km/h, LTA (centrado de carril), LDA, luces altas automaticas, freno automatico de parqueo (PKSB). Sin monitor de punto ciego en la ficha. La ficha no separa bien XL vs XS (texto del PDF desordenado); los iconos de 'alerta de colision frontal' aplican a la linea.",
+  "ncap": "Euro NCAP 5* 2020 (Yaris europeo, hecho en Francia, mismo carro que el colombiano). Ojo: la calificacion de 2020 vence a fin de 2026 (Euro NCAP las caduca a los 6 anos). El Latin NCAP 2* es del Yaris brasileno (otro carro), no aplica.",
+  "estrellas_ncap": 5,
+  "garantia": "5 anos/120.000 km; sistema hibrido (incl. bateria) 8 anos/160.000 km con mantenimientos cada 5.000 km",
+  "web": "https://www.toyota.com.co/cotizador/yaris-hb",
+  "notas": "Hatchback hibrido hecho en Francia. Consumo homologado no publicado en la ficha colombiana (null).",
+  "cambios": [
+   "adas false -> true: la ficha tecnica oficial (ago-2026) lista Toyota Safety Sense 3.0 con PCS/AEB, ACC, LTA y LDA",
+   "ncap: se quita el Latin NCAP 2* (es del Yaris brasileno, otro modelo); se usa Euro NCAP 5* 2020, que corresponde al Yaris frances que se vende aqui; estrellas_ncap 2 -> 5",
+   "largo_mm 3950 -> 3955 segun ficha oficial",
+   "Precios XL 89,9M y XS 96,9M confirmados en la web oficial, vigentes 1-31 dic-2026 (la prensa citaba 95,5M para la XS en el lanzamiento)"
+  ],
+  "fuentes": [
+   "https://www.toyota.com.co/cotizador/yaris-hb",
+   "https://content.toyota.com.co/toyota-images/images/pdf/ft-yaris-hb-hev.pdf",
+   "https://www.toyota.com.co/cotiza-tu-toyota/vehiculos-nuevos?tipo=Hibridos"
+  ]
+ },
+ {
+  "modelo": "Suzuki Fronx hibrida",
+  "tipo": "MHEV",
+  "versiones": [
+   {
+    "version": "GLX MT",
+    "precio_cop": 92990000,
+    "precio_fuente": "https://www.suzukiautos.com.co/modelos/fronx",
+    "precio_fecha": "24-dic-2026",
+    "bono_dic": "Sin bono oficial encontrado. En Mercado Libre, Derco Center tiene Fronx 2026 0 km GLX a 87,99-89,99M y otros concesionarios 2027 a 87,99-94,99M"
+   },
+   {
+    "version": "GLX AT",
+    "precio_cop": 97990000,
+    "precio_fuente": "https://ayurauto.com.co/suzuki/fronx-hibrida",
+    "precio_fecha": "24-dic-2026"
+   }
+  ],
+  "consumo_txt": null,
+  "potencia_hp": 101,
+  "largo_mm": 3990,
+  "baul_l": 304,
+  "airbags": 6,
+  "adas": false,
+  "adas_txt": "No trae ADAS (sin AEB, ACC ni carril). Trae camara 360, sensores traseros, ESP.",
+  "ncap": "ANCAP 1* 2025 (hecha en India, origen del colombiano); ASEAN 5* corresponde a la indonesia",
+  "estrellas_ncap": 1,
+  "garantia": null,
+  "runt_gaso_elec": null,
+  "pico_placa_medellin": "Decreto de Medellin (rige desde 3-ago-2026) exime automaticamente a los vehiculos con combustible RUNT 'Gaso Elec' (y 'Dies Elec', 'Electrico', GNV, etc.). No encontre prueba de que el Fronx mild hybrid quede registrado como 'Gaso Elec'; la prensa y los concesionarios dicen que los Suzuki hibridos estan exentos, pero sin citar el RUNT. Hay que verificarlo en la licencia de una unidad o con el concesionario antes de comprar.",
+  "web": "https://www.derco.com.co/",
+  "notas": "Mild hybrid de 12 V (no anda en electrico). No hay precio de lista oficial para dic-2026. Ayurauto ya no muestra la pagina del Fronx (404 en dic-2026). Una nota de prensa sin verificar menciona 'desde 110,99M con bono de 5M para modelos 2026'; no pude confirmarla.",
+  "cambios": [
+   "Precio sin cambios: no hay lista oficial de dic-2026; se agrega como referencia el precio en calle de concesionarios (bono_dic)",
+   "Se agrega lo del pico y placa en Medellin: el decreto exime 'Gaso Elec' en el RUNT; el registro del Fronx sigue sin confirmar",
+   "garantia sigue null: no esta publicada para el Fronx"
+  ],
+  "fuentes": [
+   "https://www.ayurauto.com.co/",
+   "https://www.elcarrocolombiano.com/lanzamientos/suzuki-fronx-colombia-nuevo-crossover-hibrido-precios-datos/",
+   "https://carros.mercadolibre.com.co/suzuki/_Tienda_derco-center",
+   "https://www.medellin.gov.co/es/wp-content/uploads/2026/07/Decreto_1720211767_de_2026_-_pico_y_placa.pdf"
+  ]
+ },
+ {
+  "modelo": "Suzuki Swift hibrido",
+  "tipo": "MHEV",
+  "versiones": [
+   {
+    "version": "GL MT",
+    "precio_cop": 65990000,
+    "precio_fuente": "https://www.suzukiautos.com.co/modelos/swift-hibrido",
+    "precio_fecha": "24-dic-2026"
+   },
+   {
+    "version": "GL AT",
+    "precio_cop": 71990000,
+    "precio_fuente": "https://ayurauto.com.co/suzuki/swift-hibrido",
+    "precio_fecha": "24-dic-2026"
+   },
+   {
+    "version": "GL+ MT",
+    "precio_cop": 71990000,
+    "precio_fuente": "https://ayurauto.com.co/suzuki/swift-hibrido",
+    "precio_fecha": "24-dic-2026"
+   },
+   {
+    "version": "GL+ AT",
+    "precio_cop": 75990000,
+    "precio_fuente": "https://ayurauto.com.co/suzuki/swift-hibrido",
+    "precio_fecha": "24-dic-2026"
+   }
+  ],
+  "consumo_txt": null,
+  "potencia_hp": 80,
+  "largo_mm": 3860,
+  "baul_l": 265,
+  "airbags": 6,
+  "adas": true,
+  "adas_txt": "Segun el concesionario: AEB con deteccion de peatones y ciclistas, alerta de colision frontal, alerta y asistente de carril y ACC desde GL. Punto ciego, trafico cruzado y luces altas automaticas solo en GLX (la GLX ya no aparece en la lista de nov-2026).",
+  "ncap": "Euro NCAP 3* 2024 / ANCAP 1* 2024 (Swift de nueva generacion hecho en Japon; no los volvi a verificar en esta pasada). No tiene Latin NCAP.",
+  "estrellas_ncap": 3,
+  "garantia": "Sistema hibrido 5 anos/100.000 km (segun el concesionario, citando al fabricante); garantia general no publicada",
+  "runt_gaso_elec": null,
+  "pico_placa_medellin": "Igual que el Fronx: queda exento automaticamente solo si el RUNT lo registra como 'Gaso Elec'. No esta confirmado para el Swift.",
+  "web": "https://www.derco.com.co/",
+  "notas": "Mild hybrid de 12 V. Precios de concesionario (Suzuki/Derco no publica lista). potencia_hp 80 sin verificar con ficha oficial.",
+  "cambios": [
+   "Versiones actualizadas a la lista de nov-2026 del concesionario: aparecen GL+ MT 71,99M y GL+ AT 75,99M; se quita 'GLX AT 2027 77,99M' porque ya no aparece",
+   "adas_txt: el concesionario dice que AEB, carril y ACC vienen desde GL (antes decia 'solo GLX')",
+   "garantia null -> hibrido 5 anos/100.000 km",
+   "estrellas_ncap null -> 3 (Euro NCAP 2024)"
+  ],
+  "fuentes": [
+   "https://www.ayurauto.com.co/suzuki/swift-hibrido/",
+   "https://www.elcarrocolombiano.com/lanzamientos/suzuki-swift-hibrido-2025-colombia-precio-datos-mas-seguro-y-completo-que-nunca/",
+   "https://www.medellin.gov.co/es/wp-content/uploads/2026/07/Decreto_1720211767_de_2026_-_pico_y_placa.pdf"
+  ]
+ },
+ {
+  "modelo": "Nissan Kicks e-POWER",
+  "tipo": "HEV",
+  "versiones": [
+   {
+    "version": "Advance (primeras 250 unid.)",
+    "precio_cop": 114990000,
+    "precio_fuente": "https://reservaonlinenissan.com/nissan-kicks-e-power-2027/",
+    "precio_fecha": "24-dic-2026"
+   },
+   {
+    "version": "Platinum (primeras 250 unid.)",
+    "precio_cop": 129990000,
+    "precio_fuente": "https://reservaonlinenissan.com/nissan-kicks-e-power-2027/",
+    "precio_fecha": "24-dic-2026"
+   }
+  ],
+  "consumo_txt": null,
+  "potencia_hp": 140,
+  "largo_mm": 4360,
+  "baul_l": 470,
+  "airbags": 6,
+  "adas": true,
+  "adas_txt": "Ambas versiones: ACC, alerta predictiva de colision, AEB con peatones, alerta de salida e intervencion de carril, alerta de atencion, TPMS. Platinum agrega punto ciego, trafico cruzado trasero, mantenimiento de carril y frenado trasero.",
+  "ncap": "Latin NCAP 5* 2025 del Kicks de nueva generacion a gasolina (Mexico/Brasil). El e-POWER no se ha evaluado aparte.",
+  "estrellas_ncap": 5,
+  "garantia": "3 anos/100.000 km (no se publica aparte la garantia de la bateria)",
+  "estado_venta": "PREVENTA (modelo 2027, reserva de 1M). No hay fecha de entrega publicada: entrega antes de feb-2027 no confirmada",
+  "web": "https://reservaonlinenissan.com/kicks-e-power-2027/",
+  "notas": "Hibrido en serie (el motor electrico mueve las ruedas), no se enchufa. 140 hp, 315 Nm. Precio valido para las primeras 250 unidades.",
+  "cambios": [
+   "Se agregan largo 4.360 mm, baul 470 L, 6 airbags, ADAS y NCAP",
+   "Se marca preventa sin fecha de entrega (posible entrega despues de feb-2027)",
+   "Precios confirmados en la web de reservas de Nissan (dic-2026)"
+  ],
+  "fuentes": [
+   "https://reservaonlinenissan.com/kicks-e-power-2027/",
+   "https://www.elcarrocolombiano.com/?p=325482",
+   "https://www.latinncap.com/en/media-area/new/867dabf4c5557f/nissan-new-kicks-surprises-with-five-stars"
+  ]
+ },
+ {
+  "modelo": "Kia Seltos HEV",
+  "tipo": "HEV",
+  "versiones": [
+   {
+    "version": "Vibrant HEV",
+    "precio_cop": 119990000,
+    "precio_fuente": "https://kia.com.co/nuestros-vehiculos/seltos-2/especificaciones/vibrant",
+    "precio_fecha": "24-dic-2026"
+   },
+   {
+    "version": "Zenith HEV",
+    "precio_cop": 129990000,
+    "precio_fuente": "https://kia.com.co/nuestros-vehiculos/seltos-2/especificaciones/vibrant",
+    "precio_fecha": "24-dic-2026"
+   },
+   {
+    "version": "X-Line HEV",
+    "precio_cop": 136990000,
+    "precio_fuente": "https://kia.com.co/nuestros-vehiculos/seltos-2/especificaciones/vibrant",
+    "precio_fecha": "24-dic-2026"
+   }
+  ],
+  "consumo_txt": null,
+  "potencia_hp": 155,
+  "largo_mm": 4430,
+  "baul_l": 483,
+  "airbags": 6,
+  "adas": true,
+  "adas_txt": "Solo la X-Line trae ADAS: AEB/FCA, ACC Stop&Go, LKA+LFA y punto ciego (BCA). La Vibrant HEV (la unica en rango) no trae AEB, ACC ni carril; tiene crucero normal, camara y sensores. La Zenith HEV no lista ADAS.",
+  "ncap": null,
+  "estrellas_ncap": null,
+  "garantia": "8 anos/160.000 km (segun la prensa; no se publica aparte la garantia de la bateria)",
+  "web": "https://kia.com.co/nuestros-vehiculos/seltos-2",
+  "notas": "Nueva generacion lanzada en el Salon 2026. 1.6 HEV, 155 hp, caja DCT de 6. La web dice 536 L para el Seltos en general; la prensa da 483 L para el hibrido. No encontre NCAP de la nueva generacion.",
+  "cambios": [
+   "Precios confirmados en la web oficial de Kia (dic-2026)",
+   "Se agregan largo, baul, airbags, garantia y ADAS por version (la Vibrant HEV no trae ADAS)"
+  ],
+  "fuentes": [
+   "https://kia.com.co/nuestros-vehiculos/seltos-2",
+   "https://www.elcarrocolombiano.com/?p=326084"
+  ]
+ },
+ {
+  "modelo": "BYD Yuan Up DM-i",
+  "tipo": "PHEV",
+  "versiones": [
+   {
+    "version": "GS",
+    "precio_cop": 119990000,
+    "precio_fuente": "https://www.elcarrocolombiano.com/lanzamientos/byd-yuan-up-dm-i-super-hibrida-enchufable-colombia-precio-lanzamiento-oficial/",
+    "precio_fecha": "24-dic-2026",
+    "sin_confirmar": true
+   }
+  ],
+  "bateria_kwh": 18.03,
+  "autonomia_txt": "100 km electricos NEDC; 1.100 km combinados NEDC (ficha oficial)",
+  "autonomia_wltp": 90,
+  "autonomia_ev_km": 90,
+  "autonomia_total_wltp_km": 1000,
+  "consumo_txt": null,
+  "potencia_hp": 209,
+  "largo_mm": 4330,
+  "baul_l": 435,
+  "airbags": 6,
+  "adas": true,
+  "adas_txt": "AEB, ACC/ICC, mantenimiento de carril (LKA/ELKA/LDP), punto ciego (BSD), trafico cruzado trasero con freno (RCTA/RCTB), apertura de puerta (DOW), reconocimiento de senales, luces altas automaticas",
+  "ncap": "Sin Euro/Latin NCAP propio del DM-i. El gemelo europeo electrico (Atto 2 BEV) tiene Euro NCAP 5* 2025, pero no aplica directamente.",
+  "estrellas_ncap": null,
+  "garantia": "6 anos/150.000 km; bateria, motor y sistema de alto voltaje con cobertura adicional (no dicen el plazo)",
+  "carga_dc_kw": null,
+  "web": "https://bydauto.com.co/preventa/byd-yuan-up-dmi",
+  "notas": "WLTP tomado del gemelo europeo BYD Atto 2 DM-i Boost de 18 kWh (90 km electricos, ~1.000 km en total); BYD Colombia solo publica NEDC. Carga AC 6,6 kW; no hay dato de carga DC. La web oficial sigue diciendo 'preventa/reserva', aunque la prensa de agosto decia entrega inmediata; conviene confirmar disponibilidad.",
+  "cambios": [
+   "autonomia_wltp 85 -> 90 (Atto 2 DM-i 18 kWh, WLTP segun BYD Espana); se agregan autonomia_ev_km y el total WLTP",
+   "Se completan bateria 18,03 kWh, 209 hp combinados (motor electrico 194,5 hp), largo 4.330 mm y baul 435 L segun la ficha oficial",
+   "No hay precio de dic-2026 publicado; se conserva el de lanzamiento"
+  ],
+  "fuentes": [
+   "https://bydauto.com.co/preventa/byd-yuan-up-dmi",
+   "https://bydauto.com.co/uploads/FICHA-YUAN-UP-DM-I-0c228257dc.pdf",
+   "https://www.elcarrocolombiano.com/lanzamientos/byd-yuan-up-dm-i-super-hibrida-enchufable-colombia-precio-lanzamiento-oficial/",
+   "https://www.byd.com/es-es/news-list/no-es-un-coche-es-un-byd-atto-2-dmi-refefine-el-segmento-suv-urbanos"
+  ]
+ },
+ {
+  "modelo": "Chery Tiggo 4 CSH",
+  "tipo": "HEV",
+  "versiones": [
+   {
+    "version": "Unica",
+    "precio_cop": 104990000,
+    "precio_fuente": "https://www.chery.com.co/",
+    "precio_fecha": "24-dic-2026"
+   }
+  ],
+  "bateria_kwh": null,
+  "autonomia_txt": null,
+  "autonomia_wltp": null,
+  "consumo_txt": "Hasta 80 km/galon (~21 km/l) con gasolina corriente, segun pruebas de CESVI Colombia (no es un ciclo homologado)",
+  "potencia_hp": 201,
+  "largo_mm": 4320,
+  "baul_l": 340,
+  "airbags": 6,
+  "adas": false,
+  "adas_txt": "La web oficial no lista AEB, ACC, mantenimiento de carril ni punto ciego. Solo crucero con limitador, camara HD, sensores, ESP y TPMS.",
+  "ncap": "Euro NCAP 4* 2025 (dic-2025; 79% adulto, 85% nino; evaluado como gemelo del Ebro s400)",
+  "estrellas_ncap": 4,
+  "garantia": "8 anos/200.000 km (vehiculo); no se publica aparte la garantia de la bateria",
+  "carga_dc_kw": null,
+  "web": "https://www.chery.com.co/chery-tiggo-4-csh/",
+  "notas": "El carro evaluado por Euro NCAP es el europeo, que si trae ADAS; la version colombiana no los anuncia.",
+  "cambios": [
+   "Se completan potencia, largo, baul, airbags, consumo y garantia desde la web oficial",
+   "estrellas_ncap null -> 4 (Euro NCAP dic-2025)",
+   "adas null -> false (la web colombiana no lista ADAS)"
+  ],
+  "fuentes": [
+   "https://www.chery.com.co/",
+   "https://www.chery.com.co/chery-tiggo-4-csh/",
+   "https://cdn.euroncap.com/media/94543/euroncap-2025-chery-tiggo-4-datasheet.pdf"
+  ]
+ },
+ {
+  "modelo": "Toyota Corolla HEV",
+  "tipo": "HEV",
+  "versiones": [
+   {
+    "version": "XLI",
+    "precio_cop": 109900000,
+    "precio_fuente": "https://carros.mercadolibre.com.co/toyota/hibrido/automatica/4x2/2026/_Tienda_all",
+    "precio_fecha": "24-dic-2026"
+   },
+   {
+    "version": "XEI",
+    "precio_cop": 122200000,
+    "precio_fuente": "toyota.com.co/cotizador/corolla (vigente 1-31 dic-2026)",
+    "precio_fecha": "14-dic-2026",
+    "sin_confirmar": true
+   },
+   {
+    "version": "SEG",
+    "precio_cop": 135200000,
+    "precio_fuente": "https://carros.mercadolibre.com.co/toyota/hibrido/automatica/4x2/2026/_Tienda_all",
+    "precio_fecha": "24-dic-2026"
+   }
+  ],
+  "bateria_kwh": null,
+  "autonomia_txt": "Tanque de 11 galones",
+  "autonomia_wltp": null,
+  "consumo_txt": null,
+  "potencia_hp": 121,
+  "largo_mm": 4630,
+  "baul_l": null,
+  "airbags": 7,
+  "adas": true,
+  "adas_txt": "Toyota Safety Sense: PCS/AEB (icono en toda la linea), LTA, luces altas automaticas; ACC y monitor de punto ciego en la ficha (en el PDF no se lee bien cuales versiones los traen; la XLI parece tener crucero normal)",
+  "ncap": "Latin NCAP 4* (auditoria nov-2024 a una unidad vendida en Mexico; antes 5* en 2019 y 2022)",
+  "estrellas_ncap": 4,
+  "garantia": "5 anos/120.000 km; hibrido (incl. bateria) 8 anos/160.000 km",
+  "carga_dc_kw": null,
+  "web": "https://www.toyota.com.co/cotizador/corolla",
+  "notas": "Solo la XLI entra en el rango de 120M. Baul no publicado en la ficha colombiana.",
+  "cambios": [
+   "Precios confirmados (sin cambio), vigentes 1-31 dic-2026",
+   "Se agregan 121 hp, largo 4.630 mm, 7 airbags y ADAS (ficha oficial jun-2026)",
+   "ncap: Latin NCAP 5* -> 4* (la auditoria de nov-2024 le quito una estrella)"
+  ],
+  "fuentes": [
+   "https://www.toyota.com.co/cotizador/corolla",
+   "https://content.toyota.com.co/toyota-images/images/pdf/ft-corolla-sedan-hev-2026.pdf",
+   "https://www.latinncap.com/es/descarga/resultado/ficha/170",
+   "https://parabrisas.perfil.com/noticias/novedades/latin-ncap-toyota-corolla-perdio-una-estrella.phtml"
+  ]
+ },
+ {
+  "modelo": "Kia Niro HEV",
+  "tipo": "HEV",
+  "versiones": [
+   {
+    "version": "Desire",
+    "precio_cop": 115990000,
+    "precio_fuente": "https://kia.com.co/nuestros-vehiculos/hibrido-niro/especificaciones/desire",
+    "precio_fecha": "24-dic-2026"
+   },
+   {
+    "version": "Zenith",
+    "precio_cop": 124990000,
+    "precio_fuente": "https://kia.com.co/nuestros-vehiculos/hibrido-niro/especificaciones/zenith",
+    "precio_fecha": "24-dic-2026"
+   }
+  ],
+  "bateria_kwh": null,
+  "autonomia_txt": "Hasta 1.000 km (dato de la marca)",
+  "autonomia_wltp": null,
+  "consumo_txt": "92 km/galon (~24,3 km/l), dato de la web oficial sin ciclo indicado",
+  "potencia_hp": 139,
+  "largo_mm": null,
+  "baul_l": null,
+  "airbags": 7,
+  "adas": true,
+  "adas_txt": "Solo la Zenith: FCA/AEB, ACC Stop&Go, LKA+LFA y punto ciego (BCA). La Desire trae crucero normal, sensores y camara, sin AEB.",
+  "ncap": "Euro NCAP 4* 2022",
+  "estrellas_ncap": 4,
+  "garantia": "8 anos/160.000 km",
+  "carga_dc_kw": null,
+  "web": "https://kia.com.co/nuestros-vehiculos/hibrido-niro",
+  "notas": "Largo y baul no publicados en la web colombiana (null).",
+  "cambios": [
+   "Precio Zenith 129,99M -> 124,99M (web oficial de dic-2026)",
+   "Se agregan 139 hp, consumo de 92 km/gal y ADAS por version"
+  ],
+  "fuentes": [
+   "https://kia.com.co/nuestros-vehiculos/hibrido-niro"
+  ]
+ },
+ {
+  "modelo": "Leapmotor B10 REEV",
+  "tipo": "REEV",
+  "versiones": [
+   {
+    "version": "Lanzamiento",
+    "precio_cop": 105990000,
+    "precio_fuente": "https://www.leapmotor.com.co/modelos/b10.html",
+    "precio_fecha": "24-dic-2026",
+    "bono_dic": "Bono de 9M ya incluido (lista 114,99M)"
+   }
+  ],
+  "bateria_kwh": 18.8,
+  "autonomia_txt": "95 km electricos NEDC; 900 km combinados NEDC",
+  "autonomia_wltp": 86,
+  "autonomia_ev_km": 86,
+  "autonomia_total_wltp_km": null,
+  "consumo_txt": null,
+  "potencia_hp": 215,
+  "largo_mm": 4530,
+  "baul_l": 350,
+  "airbags": 7,
+  "adas": true,
+  "adas_txt": "AEB, ACC, mantenimiento de carril, punto ciego, entre otros",
+  "ncap": "Euro NCAP 5* 2025",
+  "estrellas_ncap": 5,
+  "garantia": "6 anos/150.000 km; bateria 8 anos/160.000 km",
+  "carga_dc_kw": 46,
+  "web": "https://www.leapmotor.com.co/modelos/b10.html",
+  "notas": "Representante: Astara/Automotriz Italoamerica. El WLTP de 86 km es de la version europea (km77). Motor de gasolina 1.5 de 67 hp que solo funciona como generador.",
+  "cambios": [
+   "Precio 114,99M -> 105,99M (web oficial, dic-2026)",
+   "Se completan bateria, autonomias, potencia, largo, baul, airbags, ADAS, carga DC de 46 kW y garantia de bateria"
+  ],
+  "fuentes": [
+   "https://www.leapmotor.com.co/modelos/b10.html",
+   "https://www.elcarrocolombiano.com/lanzamientos/leapmotor-b10-colombia-precio-datos-hibrida-rango-extendido-ficha-tecnica/",
+   "https://www.elcarrocolombiano.com/?p=326044",
+   "https://www.km77.com/coches/leapmotor/b10/2025/estandar/reev/datos?amp=1"
+  ]
+ },
+ {
+  "modelo": "Toyota Yaris Cross HEV (brasilena) XEI/SEG",
+  "tipo": "HEV",
+  "nuevo": true,
+  "versiones": [
+   {
+    "version": "XEI 1.5 4x2 E-CVT",
+    "precio_cop": 109900000,
+    "precio_fuente": "toyota.com.co/cotizador/yaris-cross-xei-seg (vigente 1-31 dic-2026)",
+    "precio_fecha": "14-dic-2026",
+    "sin_confirmar": true
+   },
+   {
+    "version": "SEG 1.5 4x2 E-CVT",
+    "precio_cop": 119900000,
+    "precio_fuente": "toyota.com.co/cotizador/yaris-cross-xei-seg (vigente 1-31 dic-2026)",
+    "precio_fecha": "14-dic-2026",
+    "sin_confirmar": true
+   }
+  ],
+  "consumo_txt": "17,9 km/l ciudad (67,8 km/gal), homologacion Inmetro Brasil",
+  "potencia_hp": 110,
+  "largo_mm": 4310,
+  "baul_l": 391,
+  "airbags": 6,
+  "adas": true,
+  "adas_txt": "TSS en ambas: PCS/AEB (vehiculos, peatones, ciclistas, motos), ACC desde 0 km/h, LTA, LDA, luces altas automaticas; punto ciego + trafico cruzado trasero (segun la prensa, tambien en la XEI)",
+  "ncap": "Latin NCAP 2* dic-2025 (77% adulto; hay dudas sobre si la unidad probada era la brasilena o la de Indonesia)",
+  "estrellas_ncap": 2,
+  "garantia": "5 anos/120.000 km; hibrido 8 anos/160.000 km",
+  "estado_venta": "Precio publicado en la web, pero la prensa (10-dic-2026) dice que la presentacion oficial es en feb-2027 y la llegada en el primer semestre de 2027: probablemente no haya entrega antes de feb-2027",
+  "web": "https://www.toyota.com.co/cotizador/yaris-cross-xei-seg",
+  "notas": "Hecho en Sorocaba (Brasil). Distinto del Yaris Cross de 126,9M que ya se vendia. El Carro Colombiano da 109,99M/119,99M; la web oficial dice 109,9M/119,9M.",
+  "cambios": [
+   "Modelo nuevo agregado: hibrido de 109,9-119,9M en la web oficial de Toyota"
+  ],
+  "fuentes": [
+   "https://www.toyota.com.co/cotizador/yaris-cross-xei-seg",
+   "https://content.toyota.com.co/toyota-images/images/pdf/yaris-cross-xei-seg-ficha-t%C3%A9cnica.pdf",
+   "https://www.elcarrocolombiano.com/lanzamientos/toyota-yaris-cross-hibrida-brasilena-colombia-precio-versiones/",
+   "https://www.cnnbrasil.com.br/auto/toyota-yaris-cross-leva-duas-estrelas-em-teste-de-colisao-do-latin-ncap/"
+  ]
+ },
+ {
+  "modelo": "Chery Tiggo 7 PRO MHEV",
+  "tipo": "MHEV",
+  "nuevo": true,
+  "versiones": [
+   {
+    "version": "Unica",
+    "precio_cop": 109990000,
+    "precio_fuente": "https://www.chery.com.co/",
+    "precio_fecha": "24-dic-2026"
+   }
+  ],
+  "consumo_txt": null,
+  "potencia_hp": 145,
+  "largo_mm": 4500,
+  "baul_l": 475,
+  "airbags": 6,
+  "adas": false,
+  "adas_txt": "La web no lista AEB, ACC, carril ni punto ciego; trae crucero con limitador, camara 360, 8 sensores, ESP, HAC y HDC",
+  "ncap": null,
+  "estrellas_ncap": null,
+  "garantia": "8 anos/200.000 km (vehiculo); no se publica aparte la garantia de la bateria",
+  "runt_gaso_elec": null,
+  "web": "https://www.chery.com.co/chery-tiggo-7-pro-mhev/",
+  "notas": "Mild hybrid de 48 V (bateria Valeo de 350 Wh), 1.5 turbo. Igual que los Suzuki, la exencion de pico y placa en Medellin depende de que el RUNT lo registre como 'Gaso Elec' (no confirmado). Sin NCAP comprobado para este modelo.",
+  "cambios": [
+   "Modelo nuevo agregado: hibrido ligero de 109,99M en la web oficial de Chery"
+  ],
+  "fuentes": [
+   "https://www.chery.com.co/",
+   "https://www.chery.com.co/chery-tiggo-7-pro-mhev/"
+  ]
+ },
+ {
+  "modelo": "Suzuki Dzire hibrido",
+  "tipo": "MHEV",
+  "nuevo": true,
+  "versiones": [
+   {
+    "version": "GL MT",
+    "precio_cop": 62990000,
+    "precio_fuente": "https://www.suzukiautos.com.co/modelos/dzire",
+    "precio_fecha": "24-dic-2026"
+   },
+   {
+    "version": "GL AT",
+    "precio_cop": 68990000,
+    "precio_fuente": "https://ayurauto.com.co/suzuki/dzire-hibrido",
+    "precio_fecha": "24-dic-2026"
+   },
+   {
+    "version": "GLX AT",
+    "precio_cop": 75990000,
+    "precio_fuente": "https://ayurauto.com.co/suzuki/dzire-hibrido",
+    "precio_fecha": "24-dic-2026"
+   }
+  ],
+  "consumo_txt": null,
+  "potencia_hp": 80,
+  "largo_mm": 3990,
+  "baul_l": 378,
+  "airbags": 6,
+  "adas": false,
+  "adas_txt": "No se anuncian AEB, ACC ni carril (ESP, ABS, HAC, camara y sensores traseros)",
+  "ncap": "Global NCAP 5* adulto / 4* nino, nov-2024 (Dzire hecho en India)",
+  "estrellas_ncap": 5,
+  "garantia": null,
+  "runt_gaso_elec": null,
+  "web": "https://www.derco.com.co/",
+  "notas": "Sedan mild hybrid de 12 V. El Carro Colombiano (15-jul-2026) daba 65,99M para la GL MT. La exencion de pico y placa en Medellin depende del registro 'Gaso Elec' en el RUNT (no confirmado).",
+  "cambios": [
+   "Modelo nuevo agregado: hibrido ligero de 63-76M"
+  ],
+  "fuentes": [
+   "https://www.ayurauto.com.co/suzuki/dzire-hibrido/",
+   "https://www.elcarrocolombiano.com/resenas/10-carros-mas-baratos-colombia-2026-lista-precios/",
+   "https://globalncap.org/news/new-dzire-from-maruti-suzuki-achieves-five-star-rating-in-global-ncap-voluntary-test"
+  ]
+ },
+ {
+  "modelo": "Renault Arkana Hybrid E-Tech",
+  "tipo": "MHEV",
+  "nuevo": true,
+  "versiones": [
+   {
+    "version": "Evolution",
+    "precio_cop": 109990000,
+    "precio_fuente": "https://www.renault.com.co/hibridos/arkana.html",
+    "precio_fecha": "24-dic-2026"
+   },
+   {
+    "version": "Esprit Alpine",
+    "precio_cop": 125990000,
+    "precio_fuente": "https://www.renault.com.co/hibridos/arkana.html",
+    "precio_fecha": "24-dic-2026"
+   }
+  ],
+  "consumo_txt": null,
+  "potencia_hp": 140,
+  "largo_mm": null,
+  "baul_l": 513,
+  "airbags": null,
+  "adas": null,
+  "adas_txt": "Al lanzamiento (2024): alerta de colision frontal, reconocimiento de senales y alerta de distancia. No confirme el equipamiento de la Evolution.",
+  "ncap": null,
+  "estrellas_ncap": null,
+  "garantia": null,
+  "runt_gaso_elec": null,
+  "web": "https://www.renault.com.co/hibridos/arkana.html",
+  "notas": "En Colombia es mild hybrid 1.3 turbo (140 hp segun anuncios/prensa), no el full hybrid europeo de 145 hp. Faltan datos (largo, airbags, ADAS, garantia). La Duster Hybrid E-Tech (48 V) arranca en 120,99M, apenas por encima del rango.",
+  "cambios": [
+   "Modelo nuevo agregado: hibrido ligero de 109,99M en la web oficial de Renault"
+  ],
+  "fuentes": [
+   "https://www.renault.com.co/",
+   "https://www.renault.com.co/hibridos/arkana.html",
+   "https://noticias.autocosmos.com.co/2026/08/11/renault-arkana-evolution-hybrid-e-tech-llega-a-colombia-precio-y-caracteristicas"
+  ]
+ },
+ {
+  "modelo": "Haval Jolion Top HEV",
+  "tipo": "HEV",
+  "nuevo": true,
+  "versiones": [
+   {
+    "version": "Top HEV",
+    "precio_cop": 119900000,
+    "precio_fuente": "https://www.gwm.com.co/",
+    "precio_fecha": "24-dic-2026",
+    "bono_dic": "Concesionarios publican 2027 0 km a 112,9-116,99M en Mercado Libre"
+   }
+  ],
+  "consumo_txt": "~75 km/galon de gasolina extra, combinado (dato de la marca, sin ciclo)",
+  "potencia_hp": 188,
+  "largo_mm": 4470,
+  "baul_l": 390,
+  "airbags": 6,
+  "adas": true,
+  "adas_txt": "AEB con peatones y ciclistas, ACC, centrado de carril, punto ciego, trafico cruzado trasero (el articulo lo atribuye a la 'Jolion Pro', hay que confirmar en la Top)",
+  "ncap": null,
+  "estrellas_ncap": null,
+  "garantia": "6 anos/200.000 km; sistema hibrido 8 anos/160.000 km",
+  "web": null,
+  "notas": "Precio de dic-2026 sin verificar en fuente oficial. La Jolion Pro HEV aparecia a 129,9M.",
+  "cambios": [
+   "Modelo nuevo agregado: precio de mayo de 2026, no verificado en dic"
+  ],
+  "fuentes": [
+   "https://autosdeprimera.com/autos-de-primera/novedades/haval-jolion-top-colombia-2026/",
+   "https://carros.mercadolibre.com.co/gwm/jolion/"
+  ]
+ },
+ {
+  "modelo": "MG ZS Hybrid+",
+  "tipo": "HEV",
+  "nuevo": true,
+  "versiones": [
+   {
+    "version": "Unica (Luxury)",
+    "precio_cop": 112990000,
+    "precio_fuente": "https://mgcolombia.com/modelos/mg-zs-hybrid/",
+    "precio_fecha": "24-dic-2026",
+    "bono_dic": null
+   }
+  ],
+  "consumo_txt": null,
+  "potencia_hp": 194,
+  "largo_mm": 4430,
+  "baul_l": 443,
+  "airbags": 6,
+  "adas": true,
+  "adas_txt": "AEB con alerta de colision, mantenimiento y cambio de carril, punto ciego, ACC, asistente en trafico lento, trafico cruzado trasero, luces altas automaticas",
+  "ncap": null,
+  "estrellas_ncap": null,
+  "garantia": "7 anos/150.000 km (no se aclara si incluye la bateria)",
+  "web": null,
+  "notas": "El precio de lista conocido esta por encima de 120M; solo entra al rango por los precios de concesionario. Aparece una version 'Deluxe' que no estaba en el lanzamiento.",
+  "cambios": [
+   "Modelo nuevo agregado como candidato limite (solo entra por precio de concesionario)"
+  ],
+  "fuentes": [
+   "https://www.elcarrocolombiano.com/lanzamientos/mg-zs-hybrid-la-nueva-generacion-hibrida-ya-esta-en-colombia-y-a-un-precio-ganador/",
+   "https://carros.mercadolibre.com.co/mg/zs-hybrid/"
+  ]
+ }
+]

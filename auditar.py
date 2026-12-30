@@ -93,8 +93,18 @@ def validar_todos(vs, min_estrellas=0):
     print(f"Validando {len(objetivo)} avisos en {len(por_fuente)} fuentes…", flush=True)
 
     def correr(fu, rs):
+        bloqueos = 0
         for i, r in enumerate(rs, 1):
             est, motivo = estado_vivo(r)
+            if "HTTP 429" in motivo:  # el portal pide bajar el ritmo: esperar y repetir una vez
+                time.sleep(90)
+                est, motivo = estado_vivo(r)
+            bloqueos = bloqueos + 1 if "HTTP 429" in motivo else 0
+            if bloqueos:
+                if bloqueos >= 4:
+                    print(f"   {fu}: bloqueado (429) en {i}/{len(rs)}; el resto queda sin validar", flush=True)
+                    return
+                continue
             with lock:
                 res[r["id"]] = {"fecha": hoy, "estado": est, "motivo": motivo}
             if i % 50 == 0:
@@ -113,7 +123,7 @@ def validar_todos(vs, min_estrellas=0):
     c = collections.Counter(v["estado"] for v in res.values())
     print(f"\n== Validación: {dict(c)} → {ruta}")
     for fu in sorted(por_fuente):
-        cf = collections.Counter(res[r["id"]]["estado"] for r in por_fuente[fu])
+        cf = collections.Counter(res[r["id"]]["estado"] for r in por_fuente[fu] if r["id"] in res)
         print(f"   {fu:<22} ok {cf['ok']:>4} · caídos {cf['caido']:>4} · dudosos {cf['dudoso']:>4}")
     motivos = collections.Counter(re.sub(r"[\d.,]+", "#", v["motivo"]) for v in res.values() if v["estado"] == "dudoso")
     for k, n in motivos.most_common(8):

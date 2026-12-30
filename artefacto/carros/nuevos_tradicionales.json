@@ -1,0 +1,505 @@
+[
+ {
+  "modelo": "Mazda CX-30 M Hybrid",
+  "marca": "Mazda",
+  "tipo": "MHEV",
+  "runt_gaso_elec": true,
+  "versiones": [
+   {
+    "version": "Touring 2.0 MHEV AT",
+    "precio_cop": 113150000,
+    "precio_fuente": "https://www.elcarrocolombiano.com/novedades/mazda-cx-30-s-colombia-precio-equipamiento-cambios/ (lista de precios publicada 28-oct-2026; mazda.com.co no publica precios)",
+    "precio_fecha": "28-oct-2026",
+    "bono_dic": null,
+    "sin_confirmar": true
+   },
+   {
+    "version": "Grand Touring 2.0 MHEV AT",
+    "precio_cop": 126800000,
+    "precio_fuente": "El Carro Colombiano 28-oct-2026 (misma lista); Casa Toro Mazda la publica igual en Mercado Libre",
+    "precio_fecha": "28-oct-2026",
+    "bono_dic": null,
+    "sin_confirmar": true
+   }
+  ],
+  "potencia_hp": 153,
+  "baul_l": 295,
+  "airbags": 7,
+  "adas_txt": "Touring MHEV: sin ADAS (solo señal de frenado de emergencia ESS y asistente de arranque en pendiente). Grand Touring MHEV: agrega monitor de punto ciego (BSM) y alerta de tráfico cruzado trasero (RCTA); sin frenado autónomo ni crucero adaptativo. El paquete completo i-Activsense (SBS frenado autónomo, MRCC crucero adaptativo, LAS carril, DAA) solo viene en Grand Touring LX MHEV (137,4M, fuera del tope de 135M). Fuente: ficha de versiones de mazda.com.co.",
+  "ncap": "Euro NCAP 5* 2019 (CX-30 hecho en Japón, mismo origen que el colombiano). Ojo: las calificaciones de 2019 caducaron a fines de 2025. Sin Latin NCAP.",
+  "estrellas_ncap": 5,
+  "garantia": "5 años sin límite de km para automóviles y SUV (libro de garantía Mazda Colombia ene-2023). No encontré garantía aparte para la batería del MHEV.",
+  "consumo_txt": "Sin cifra homologada; Mazda cita hasta 10% menos consumo que la CX-30 a gasolina (estudio Cesvi Colombia)",
+  "autonomia_ev_km": null,
+  "entrega": "Inventario en concesionarios (avisos 0 km 2027 en Mercado Libre)",
+  "web": "https://www.mazda.com.co/vehiculos/mazda-cx-30/versiones/",
+  "notas": "Motor 2.0 Skyactiv-G de 153 hp + generador eléctrico de 6,84 hp (MHEV de 24V). Medida del baúl: 295 L hasta la bandeja (572 L hasta el techo). Mazda no publica precios en su web; los avisos de concesionarios de la 2027 van de 116 a 123M (Touring) y de 126,8 a 139M (GT). La prensa dice que está exenta de pico y placa en varias ciudades, lo que implica que queda registrada como híbrida. No lo verifiqué en una licencia: confirmar el combustible en la factura o el RUNT antes de comprar. La Grand Touring LX MHEV cuesta 137,4M (es la única con ADAS completos) y la S 2.0 de 100M es solo a gasolina.",
+  "fuentes": [
+   "https://www.mazda.com.co/vehiculos/mazda-cx-30/versiones/",
+   "https://www.elcarrocolombiano.com/novedades/mazda-cx-30-s-colombia-precio-equipamiento-cambios/",
+   "https://www.elcarrocolombiano.com/novedades/mazda-cx-30-hibrida-ligera-al-detalle-primer-contacto-y-precios-en-colombia/",
+   "https://www.mazda.com.co/globalassets/owners/garantia/libro/libro_informacion_garantia_60m_ene2023_03012023_vf_.pdf"
+  ]
+ },
+ {
+  "modelo": "Mazda 3 Sedán M Hybrid",
+  "marca": "Mazda",
+  "tipo": "MHEV",
+  "runt_gaso_elec": true,
+  "versiones": [
+   {
+    "version": "Touring 2.0 MHEV AT (2027)",
+    "precio_cop": 109550000,
+    "precio_fuente": "Mercado Libre, aviso 0 km de Alciautos Mazda (concesionario). Hay avisos de 105,9 a 118M; Mazda no publica lista",
+    "precio_fecha": "dic-2026",
+    "bono_dic": null,
+    "sin_confirmar": true
+   },
+   {
+    "version": "Grand Touring 2.0 MHEV AT (2027)",
+    "precio_cop": 125950000,
+    "precio_fuente": "Mercado Libre, aviso 0 km de Casa Toro Mazda (concesionario). Hay avisos de 121,2 a 131,25M",
+    "precio_fecha": "dic-2026",
+    "bono_dic": null,
+    "sin_confirmar": true
+   }
+  ],
+  "potencia_hp": 153,
+  "baul_l": 444,
+  "airbags": 7,
+  "adas_txt": "Touring MHEV: monitor de punto ciego (BSM) con alerta de tráfico cruzado trasero (RCTA), según la ficha de mazda.com.co. Grand Touring MHEV: agrega frenado autónomo (SBS), crucero adaptativo (MRCC), asistente de carril y alerta de atención, según la estructura de versiones de 2022; la ficha actual no lo deja ver claro en esta versión.",
+  "ncap": "Euro NCAP 5* 2019 (Mazda3 hecho en Japón). Calificación caducada a fines de 2025. Sin Latin NCAP.",
+  "estrellas_ncap": 5,
+  "garantia": "5 años sin límite de km (libro de garantía Mazda Colombia ene-2023)",
+  "consumo_txt": null,
+  "autonomia_ev_km": null,
+  "entrega": "Inventario 2027 en concesionarios",
+  "web": "https://www.mazda.com.co/vehiculos/mazda-3-sedan-nueva-generacion/versiones/",
+  "notas": "Sedán. Versiones oficiales: Touring MHEV, Grand Touring MHEV y GT LX Carbon Edition 2.5 (a gasolina, no es híbrida). Precio NO oficial: Mazda no publica lista y los avisos de concesionarios varían. Pico y placa: igual que en la CX-30, la prensa la da por exenta; verificar el RUNT de la unidad.",
+  "fuentes": [
+   "https://www.mazda.com.co/vehiculos/mazda-3-sedan-nueva-generacion/versiones/",
+   "https://carros.mercadolibre.com.co/3/mild-hybrid/automatica/2027/_Tienda_all_DOORS_5-5",
+   "https://www.elcarrocolombiano.com/novedades/mazda-3-hibrido-ligero-en-colombia-precios-caracteristicas-y-versiones/"
+  ]
+ },
+ {
+  "modelo": "Hyundai Kona Híbrida",
+  "marca": "Hyundai",
+  "tipo": "HEV",
+  "runt_gaso_elec": true,
+  "versiones": [
+   {
+    "version": "Premium 1.6 HEV DCT",
+    "precio_cop": 131990000,
+    "precio_fuente": "https://hyundaicolombia.co/vehiculos/kona-hibrida/ ('Disponible desde $131.990.000', precio de referencia oficial)",
+    "precio_fecha": "14-dic-2026",
+    "bono_dic": null,
+    "sin_confirmar": true
+   }
+  ],
+  "potencia_hp": 139,
+  "baul_l": 466,
+  "airbags": 6,
+  "adas_txt": "La Premium no trae ADAS de radar o cámara (trae ESC, HAC, frenado multicolisión, TPMS, sensores y cámara). FCA (frenado), SCC (crucero adaptativo Stop&Go), LKA/LFA (carril) y BCA (punto ciego) solo vienen en la Limited, según El Carro Colombiano (2024). La web oficial lista esos sistemas para la gama sin separarlos por versión.",
+  "ncap": "No verificado en esta pasada (la Kona SX2 tiene Euro NCAP 2023; no confirmé estrellas ni si aplica a la coreana que llega aquí)",
+  "estrellas_ncap": null,
+  "garantia": "7 años o 140.000 km (web oficial). No se publica aparte la garantía de la batería",
+  "consumo_txt": null,
+  "autonomia_ev_km": null,
+  "entrega": null,
+  "web": "https://hyundaicolombia.co/vehiculos/kona-hibrida/",
+  "notas": "Sobre presupuesto (131,99M). Híbrido completo con 1.6 GDI, batería de 1,32 kWh y caja DCT de 6. Hecha en Ulsan (Corea). La web solo muestra precio de la Premium y de la N Line (148,99M); la Limited (con ADAS) no tiene precio publicado y en 2024 costaba 10M más que la Premium, así que quedaría fuera de 135M. Tucson Híbrida desde 160,99M (fuera). La Creta y la Venue son solo a gasolina.",
+  "fuentes": [
+   "https://hyundaicolombia.co/vehiculos/kona-hibrida/",
+   "https://www.elcarrocolombiano.com/lanzamientos/hyundai-kona-hibrida-2024-colombia-precios-datos/",
+   "https://hyundaicolombia.co/vehiculos/tucson-hibrida/"
+  ]
+ },
+ {
+  "modelo": "Kia Stonic MHEV",
+  "marca": "Kia",
+  "tipo": "MHEV",
+  "runt_gaso_elec": null,
+  "versiones": [
+   {
+    "version": "Desire MT",
+    "precio_cop": 81990000,
+    "precio_fuente": "https://kia.com.co/nuestros-vehiculos/hibrido-kia-stonic",
+    "precio_fecha": "24-dic-2026",
+    "bono_dic": null
+   },
+   {
+    "version": "Desire AT (DCT 7)",
+    "precio_cop": 84990000,
+    "precio_fuente": "https://kia.com.co/nuestros-vehiculos/hibrido-kia-stonic",
+    "precio_fecha": "24-dic-2026",
+    "bono_dic": null
+   },
+   {
+    "version": "Vibrant AT",
+    "precio_cop": 95990000,
+    "precio_fuente": "https://kia.com.co/nuestros-vehiculos/hibrido-kia-stonic",
+    "precio_fecha": "24-dic-2026",
+    "bono_dic": null
+   }
+  ],
+  "potencia_hp": 118,
+  "baul_l": 352,
+  "airbags": 6,
+  "adas_txt": "La web muestra el ícono de 'alerta de colisión frontal' para el modelo, pero no lo detalla por versión. Ninguna versión menciona crucero adaptativo, asistente de carril ni punto ciego. Trae sensores delanteros y traseros y cámara de reversa.",
+  "ncap": "Euro NCAP 5* 2017 (Stonic europeo, coreano). Calificación caducada y de un protocolo viejo. Sin Latin NCAP.",
+  "estrellas_ncap": null,
+  "garantia": "Kia Colombia: 7 años o 150.000 km (así figura en la Sportage de la misma web; la página de la Stonic no lo repite)",
+  "consumo_txt": null,
+  "autonomia_ev_km": null,
+  "entrega": null,
+  "web": "https://www.kia.com.co/nuestros-vehiculos/hibrido-kia-stonic",
+  "notas": "Modelo 2027. 1.0 T-GDi con MHEV de 48V: 99 hp con caja manual y 118 hp con la automática DCT de 7. Baúl de 352 L, dato europeo que no está en la web colombiana. Kia lo vende como 'Híbrido'. No encontré cómo queda en la licencia: verificar el RUNT antes de contar con la exención de pico y placa. Sportage HEV desde 139,99M (fuera de rango).",
+  "fuentes": [
+   "https://www.kia.com.co/nuestros-vehiculos/hibrido-kia-stonic",
+   "https://www.kia.com.co/nuestros-vehiculos/suv-sportage"
+  ]
+ },
+ {
+  "modelo": "Renault Duster Hybrid E-Tech",
+  "marca": "Renault",
+  "tipo": "MHEV",
+  "runt_gaso_elec": null,
+  "versiones": [
+   {
+    "version": "Hybrid E-Tech 4x4 MT (mild hybrid 48V)",
+    "precio_cop": 120990000,
+    "precio_fuente": "https://www.renault.com.co/hibridos/duster-e-tech.html",
+    "precio_fecha": "24-dic-2026",
+    "bono_dic": null
+   },
+   {
+    "version": "Hybrid E-Tech 4x4 EDC (full hybrid, automática)",
+    "precio_cop": 124990000,
+    "precio_fuente": "https://www.renault.com.co/hibridos/duster-e-tech.html",
+    "precio_fecha": "24-dic-2026",
+    "bono_dic": null
+   }
+  ],
+  "potencia_hp": 129,
+  "baul_l": 444,
+  "airbags": 6,
+  "adas_txt": "Renault anuncia 11 ADAS: alerta de punto ciego, cámara multivista, sensores delanteros, asistente de parqueo y de arranque en pendiente. Según El Carro Colombiano (versión MT), NO trae frenado autónomo de emergencia ni crucero adaptativo. No encontré el equipo de la nueva versión EDC full hybrid.",
+  "ncap": "Euro NCAP 3* 2024 (Dacia Duster de tercera generación; el colombiano viene de Rumania, así que aplica). Sin Latin NCAP.",
+  "estrellas_ncap": 3,
+  "garantia": "No publicada en la página del modelo",
+  "consumo_txt": "Sin cifra homologada; Renault promete 11% menos consumo (MT mild hybrid)",
+  "autonomia_ev_km": null,
+  "entrega": null,
+  "web": "https://www.renault.com.co/hibridos/duster-e-tech.html",
+  "notas": "Mezcla de tipos: la versión MT es mild hybrid de 48V (1.2 turbo de 129 hp, batería de 0,8 kWh, 4x4, caja manual de 6). La EDC es full hybrid E-Tech automático (la página anuncia '150 hp y 230 Nm motor full hybrid' y la muestra como 4x4 EDC; dato sin contrastar con prensa). La EDC sí debería quedar como HEV en el RUNT; la MT, no se sabe. Baúl de 444 L según la web oficial (la prensa dice 520 L, probablemente de la 4x2). El Arkana ya lo tienes. Koleos híbrida desde 149,99M y Filante desde 179,99M (fuera). El Boreal es solo a gasolina.",
+  "fuentes": [
+   "https://www.renault.com.co/hibridos.html",
+   "https://www.renault.com.co/hibridos/duster-e-tech.html",
+   "https://www.renault.com.co/hibridos/duster-e-tech/preguntas-frecuentes.html",
+   "https://www.elcarrocolombiano.com/lanzamientos/renault-duster-hibrida-colombia-e-tech-hybrid-precio-datos-renovada-de-punta-a-punta/"
+  ]
+ },
+ {
+  "modelo": "Nissan Qashqai e-POWER",
+  "marca": "Nissan",
+  "tipo": "HEV",
+  "runt_gaso_elec": true,
+  "versiones": [
+   {
+    "version": "Advance Plus",
+    "precio_cop": 134990000,
+    "precio_fuente": "https://www.nissan.com.co/vehiculos/nuevos/qashqai-e-power.html",
+    "precio_fecha": "24-dic-2026",
+    "bono_dic": null
+   }
+  ],
+  "potencia_hp": 188,
+  "baul_l": 504,
+  "airbags": 6,
+  "adas_txt": "Desde la Advance Plus: frenado autónomo de emergencia, crucero adaptativo, asistente de carril, alertas de colisión frontal y de cambio de carril, monitor de punto ciego, alerta de tráfico cruzado trasero y detector de fatiga (El Carro Colombiano).",
+  "ncap": "Euro NCAP 5* 2021 (Qashqai J12; vence a fines de 2027). No confirmé el país de origen del colombiano. Sin Latin NCAP.",
+  "estrellas_ncap": 5,
+  "garantia": "3 años o 100.000 km. No encontré garantía aparte de la batería",
+  "consumo_txt": "Sin cifra homologada; Nissan anuncia más de 1.300 km de autonomía total (tanque de 55 L)",
+  "autonomia_ev_km": null,
+  "entrega": null,
+  "web": "https://www.nissan.com.co/vehiculos/nuevos/qashqai-e-power.html",
+  "notas": "Sobre presupuesto (134,99M, justo bajo el tope). e-POWER de tercera generación: híbrido en serie, el 1.5 turbo solo genera y las ruedas las mueve un motor eléctrico de 188 hp (sin enchufe, como la Kicks e-POWER). Exclusive a 151,99M (fuera). La vende Dinissan. X-Trail e-POWER desde unos 170M (fuera).",
+  "fuentes": [
+   "https://www.nissan.com.co/vehiculos/nuevos/qashqai-e-power.html",
+   "https://www.elcarrocolombiano.com/novedades/nissan-qashqai-e-power-colombia-precio-datos-hibrido-rango-extendido/",
+   "https://noticias.autocosmos.com.co/2026/07/31/nissan-qashqai-e-power-llega-a-colombia-con-188-hp-y-tecnologia-erev-renovada"
+  ]
+ },
+ {
+  "modelo": "Peugeot 2008 Híbrido",
+  "marca": "Peugeot",
+  "tipo": "MHEV",
+  "runt_gaso_elec": null,
+  "versiones": [
+   {
+    "version": "Allure Hybrid (2027)",
+    "precio_cop": 109990000,
+    "precio_fuente": "https://www.peugeot.co/modelos/new-peugeot-2008/hybrid-petrol.html (oficial, 'Desde $109.990.000*', *incluye bono de $5.000.000)",
+    "precio_fecha": "14-dic-2026",
+    "bono_dic": "Incluye bono de 5.000.000 (lista implícita de 114,99M)",
+    "sin_confirmar": true
+   },
+   {
+    "version": "GT Hybrid (2027)",
+    "precio_cop": 114990000,
+    "precio_fuente": "peugeot.co (oficial, incluye bono de $5.000.000)",
+    "precio_fecha": "14-dic-2026",
+    "bono_dic": "Incluye bono de 5.000.000 (lista implícita de 119,99M)",
+    "sin_confirmar": true
+   }
+  ],
+  "potencia_hp": 134,
+  "baul_l": 434,
+  "airbags": 6,
+  "adas_txt": "Allure: según El Carro Colombiano (jul-2025) solo cámara de reversa, sin frenado autónomo. GT: frenado autónomo de emergencia, mantenimiento de carril, punto ciego, crucero adaptativo, alerta de fatiga, reconocimiento de señales y luces altas automáticas.",
+  "ncap": "Euro NCAP 4* 2019 (2008 europeo hecho en Vigo, mismo origen que el colombiano; calificación caducada a fines de 2025). El Latin NCAP 1* es del 2008 argentino, otro carro, y no aplica.",
+  "estrellas_ncap": 4,
+  "garantia": "5 años (web oficial). No encontré los km ni la garantía de la batería",
+  "consumo_txt": "Hasta 60 km/gal en ciudad (Bogotá, modo Normal), prueba de Cesvi Colombia; no es una homologación",
+  "autonomia_ev_km": null,
+  "entrega": null,
+  "web": "https://www.peugeot.co/modelos/new-peugeot-2008/hybrid-petrol.html",
+  "notas": "1.2 turbo de 3 cilindros (134 hp) con sistema de 48V, motor eléctrico de 28-29 hp en la caja e-DCT6 y batería de 0,43 kWh. Puede andar en eléctrico a baja velocidad. Pide gasolina Extra. IMPORTANTE para pico y placa: la web dice que la homologación como HEV o MHEV 'puede variar según inventario y fecha de nacionalización'. Hay que confirmar con el concesionario que la unidad salga registrada como híbrida. 3008 híbrido desde 146,99M (fuera).",
+  "fuentes": [
+   "https://www.peugeot.co/modelos/new-peugeot-2008/hybrid-petrol.html",
+   "https://www.elcarrocolombiano.com/novedades/peugeot-2008-hibrida-colombia-precios-datos-de-frente-contra-cx-30-y-compania/"
+  ]
+ },
+ {
+  "modelo": "Fiat 600 Hybrid",
+  "marca": "Fiat",
+  "tipo": "MHEV",
+  "runt_gaso_elec": null,
+  "versiones": [
+   {
+    "version": "Única (2026)",
+    "precio_cop": 99990000,
+    "precio_fuente": "https://www.fiat.com.co/promociones/promociones (oficial: 'precio de lista de $99.990.000 IVA incluido' más 'bono de descuento de $10.000.000')",
+    "precio_fecha": "14-dic-2026",
+    "bono_dic": "Bono de 10.000.000 sobre el precio de lista (año modelo 2026). La redacción es ambigua: podría quedar en 89,99M o ser 99,99M ya con el bono; confirmar con el concesionario",
+    "sin_confirmar": true
+   }
+  ],
+  "potencia_hp": 145,
+  "baul_l": 385,
+  "airbags": 6,
+  "adas_txt": "Frenado autónomo de emergencia, mantenimiento de carril, crucero adaptativo, punto ciego, reconocimiento de señales, detector de fatiga y luces altas automáticas (El Carro Colombiano, lanzamiento).",
+  "ncap": "No encontré calificación Euro NCAP del Fiat 600. Su gemelo de plataforma, el Jeep Avenger, sacó 3* Euro NCAP 2024.",
+  "estrellas_ncap": null,
+  "garantia": "No publicada en las páginas consultadas",
+  "consumo_txt": null,
+  "autonomia_ev_km": null,
+  "entrega": "Inventario año modelo 2026",
+  "web": "https://www.fiat.com.co/modelos/fiat-600-hybrid",
+  "notas": "Mismo sistema Stellantis de 48V que el 2008 y el Avenger: 1.2 turbo de 134 hp más motor eléctrico de 28 hp en la e-DCT6, 145 hp combinados. Hecho en Tychy (Polonia). Lo trae Astara. Se lanzó en nov-2025 a 114,5M. Pulse y Fastback Bio-Hybrid: NO se venden en Colombia (la web de Fiat solo tiene el 600 Híbrido y el Fiorino). Pico y placa: verificar el RUNT de la unidad.",
+  "fuentes": [
+   "https://www.fiat.com.co/",
+   "https://www.fiat.com.co/promociones/promociones",
+   "https://www.elcarrocolombiano.com/lanzamientos/fiat-600-hybrid-colombia-precio-datos-suv-hibrido-con-sabor-italiano/"
+  ]
+ },
+ {
+  "modelo": "Jeep Avenger e-Hybrid",
+  "marca": "Jeep",
+  "tipo": "MHEV",
+  "runt_gaso_elec": null,
+  "versiones": [
+   {
+    "version": "Altitude e-Hybrid (2026)",
+    "precio_cop": 98990000,
+    "precio_fuente": "https://www.jeep.com/co/jeep-avenger.html",
+    "precio_fecha": "24-dic-2026",
+    "bono_dic": "Incluye bono de 11.000.000 (lista 109,99M). La página de promociones dice 103,99M con bono de 6M; manda la del modelo"
+   },
+   {
+    "version": "Summit e-Hybrid (2026)",
+    "precio_cop": 109990000,
+    "precio_fuente": "https://www.jeep.com/co/jeep-avenger.html",
+    "precio_fecha": "24-dic-2026",
+    "bono_dic": "Incluye bono de 12.000.000 (lista 121,99M)"
+   }
+  ],
+  "potencia_hp": 99,
+  "baul_l": 380,
+  "airbags": 6,
+  "adas_txt": "No encontré el detalle de ADAS por versión en la web colombiana. La Summit debería traer el paquete europeo (frenado autónomo, carril, crucero adaptativo), pero NO está verificado para Colombia.",
+  "ncap": "Euro NCAP 3* 2024 (probado el Avenger eléctrico europeo, hecho en Polonia como el colombiano)",
+  "estrellas_ncap": 3,
+  "garantia": "No publicada en las páginas consultadas",
+  "consumo_txt": null,
+  "autonomia_ev_km": null,
+  "entrega": "Inventario año modelo 2026",
+  "web": "https://www.jeep.com/co/jeep-avenger.html",
+  "notas": "Mild hybrid de 48V: 1.2 turbo, motor eléctrico de 29 hp en la e-DCT6, batería de 0,43 kWh. La web dice 'potencia total de hasta 100 CV'. El baúl de 380 L es dato europeo. Lo distribuye Automotriz Italoamerica / Astara. Pico y placa: verificar el RUNT de la unidad. Compass y Renegade a gasolina; no hay más híbridos Jeep en rango.",
+  "fuentes": [
+   "https://www.jeep.com/co/jeep-avenger.html",
+   "https://www.jeep.com/co/promociones-jeep.html",
+   "https://www.carscoops.com/2024/09/jeep-avenger-gets-mediocre-three-stars-in-euro-ncap-matching-the-dacia-duster/"
+  ]
+ },
+ {
+  "modelo": "Citroën C3 Híbrida (C3 Plus / C3 Max)",
+  "marca": "Citroën",
+  "tipo": "MHEV",
+  "runt_gaso_elec": null,
+  "versiones": [
+   {
+    "version": "C3 Híbrida (versión de entrada, 'Plus')",
+    "precio_cop": 79990000,
+    "precio_fuente": "https://www.citroen.com.co/modelos/nueva-c3-max.html (oficial: 'Desde $79.990.000'; precio, bonos y plan vigentes hasta el 31-dic-2026)",
+    "precio_fecha": "14-dic-2026",
+    "bono_dic": "Vigente hasta el 31-dic-2026",
+    "sin_confirmar": true
+   },
+   {
+    "version": "C3 Max Híbrida",
+    "precio_cop": 82490000,
+    "precio_fuente": "citroen.com.co configurador ('Tu precio final $82.490.000'); otra tarjeta de la misma página dice 'Desde $83.490.000'",
+    "precio_fecha": "14-dic-2026",
+    "bono_dic": "Vigente hasta el 31-dic-2026",
+    "sin_confirmar": true
+   }
+  ],
+  "potencia_hp": 110,
+  "baul_l": 310,
+  "airbags": 6,
+  "adas_txt": "Autocosmos habla de cinco ADAS en la C3 Plus. La web no los detalla por versión. No pude confirmar frenado autónomo, crucero adaptativo ni punto ciego.",
+  "ncap": "No encontré calificación confirmada de Euro NCAP para la C3 de 2024 (la nueva generación europea)",
+  "estrellas_ncap": null,
+  "garantia": "No publicada en las páginas consultadas",
+  "consumo_txt": "5,0 L/100 km WLTP combinado (20 km/L), 114 g CO2/km",
+  "autonomia_ev_km": null,
+  "entrega": null,
+  "web": "https://www.citroen.com.co/modelos/nueva-c3-max.html",
+  "notas": "C3 europea de nueva generación con el 1.2 turbo de 48V y caja automática (110 hp). La distribuye Derco. El baúl de 310 L es dato europeo y no está en la web colombiana. Los nombres de versión en la web no son claros (Plus/Max). Pico y placa: verificar el RUNT de la unidad.",
+  "fuentes": [
+   "https://www.citroen.com.co/modelos/nueva-c3-max.html",
+   "https://noticias.autocosmos.com.co/2026/11/19/sia-2026-citroen-c3-plus-llega-a-colombia-un-suv-electrificado-con-109-hp",
+   "https://noticias.autocosmos.com.co/2026/03/11/citroen-c3-max-y-c3-aircross-max-hibridas-llegan-a-colombia-detalles-y-precios"
+  ]
+ },
+ {
+  "modelo": "Citroën C3 Aircross Max Híbrida",
+  "marca": "Citroën",
+  "tipo": "MHEV",
+  "runt_gaso_elec": null,
+  "versiones": [
+   {
+    "version": "Max Hybrid",
+    "precio_cop": 92490000,
+    "precio_fuente": "https://www.citroen.com.co/modelos/nueva-aircross-max.html (oficial: 'Desde $92.490.000'; precio, bonos y plan vigentes hasta el 31-dic-2026)",
+    "precio_fecha": "14-dic-2026",
+    "bono_dic": "Bajó de 114,99M (lanzamiento, mar-2026) a 92,49M; vigente hasta el 31-dic-2026",
+    "sin_confirmar": true
+   }
+  ],
+  "potencia_hp": 110,
+  "baul_l": 460,
+  "airbags": 6,
+  "adas_txt": "La web menciona frenado de seguridad activo (frenado autónomo), reconocimiento de señales y aviso activo de salida de carril. No menciona crucero adaptativo ni punto ciego.",
+  "ncap": "No encontré calificación Euro NCAP de la nueva C3 Aircross. El 5* de 2017 es de la generación anterior y ya caducó.",
+  "estrellas_ncap": null,
+  "garantia": "No publicada en las páginas consultadas",
+  "consumo_txt": "5,3-5,4 L/100 km WLTP combinado, 120-123 g CO2/km",
+  "autonomia_ev_km": null,
+  "entrega": null,
+  "web": "https://www.citroen.com.co/modelos/nueva-aircross-max.html",
+  "notas": "Mismo tren motriz de 48V que la C3. El baúl de 460 L es el dato europeo con 5 puestos (no está en la web colombiana). Pico y placa: verificar el RUNT de la unidad. Basalt y C4 solo a gasolina.",
+  "fuentes": [
+   "https://www.citroen.com.co/modelos/nueva-aircross-max.html",
+   "https://noticias.autocosmos.com.co/2026/03/11/citroen-c3-max-y-c3-aircross-max-hibridas-llegan-a-colombia-detalles-y-precios"
+  ]
+ },
+ {
+  "modelo": "Suzuki S-Cross Híbrida",
+  "marca": "Suzuki",
+  "tipo": "MHEV",
+  "runt_gaso_elec": null,
+  "versiones": [
+   {
+    "version": "GLX 4x2 MT (2027)",
+    "precio_cop": 99990000,
+    "precio_fuente": "https://www.suzukiautos.com.co/modelos/s-cross-4x2",
+    "precio_fecha": "24-dic-2026",
+    "bono_dic": null
+   },
+   {
+    "version": "GLX 4x2 AT (2027)",
+    "precio_cop": 108990000,
+    "precio_fuente": "https://ayurauto.com.co/suzuki/s-cross-hibrida",
+    "precio_fecha": "24-dic-2026",
+    "bono_dic": null
+   }
+  ],
+  "potencia_hp": 127,
+  "baul_l": 430,
+  "airbags": 6,
+  "adas_txt": "Frenado autónomo con detección de peatones y ciclistas, crucero adaptativo, asistente de carril, punto ciego, alerta de tráfico cruzado trasero y luces altas automáticas (concesionario y El Carro Colombiano). El concesionario dice que algunos dependen de la versión.",
+  "ncap": "Sin calificación vigente (no la encontré en Euro NCAP ni en Latin NCAP)",
+  "estrellas_ncap": null,
+  "garantia": "3 años o 100.000 km el vehículo; 5 años o 100.000 km el sistema híbrido (guía de Mercado Libre)",
+  "consumo_txt": "Más de 18 km/L mixto según la guía de Mercado Libre; sin cifra homologada",
+  "autonomia_ev_km": null,
+  "entrega": null,
+  "web": "https://ayurauto.com.co/suzuki/s-cross-hibrida",
+  "notas": "1.4 Boosterjet turbo de 127 hp con MHEV de 48V (el eléctrico suma 16 hp), hecho en Hungría. Se lanzó en nov-2024 a 131,99M (MT) y 138,99M (AT); hoy los concesionarios la tienen mucho más barata. Pico y placa: verificar el RUNT de la unidad.",
+  "fuentes": [
+   "https://ayurauto.com.co/suzuki/s-cross-hibrida",
+   "https://www.elcarrocolombiano.com/novedades/suzuki-s-cross-hibrida-precio-y-datos-en-colombia-ahora-mas-eficiente-y-segura/",
+   "https://www.mercadolibre.com.co/blog/mo-costo-cuanto-cuesta-el-suzuki-scross-precio-en-octubre-2025"
+  ]
+ },
+ {
+  "modelo": "Suzuki Across Híbrida",
+  "marca": "Suzuki",
+  "tipo": "MHEV",
+  "runt_gaso_elec": null,
+  "versiones": [
+   {
+    "version": "GLX 4x2 MT (2027)",
+    "precio_cop": 109990000,
+    "precio_fuente": "https://ayurauto.com.co/suzuki/across-hibrida",
+    "precio_fecha": "24-dic-2026",
+    "bono_dic": null
+   },
+   {
+    "version": "GLX 4x2 AT (2027)",
+    "precio_cop": 119990000,
+    "precio_fuente": "https://ayurauto.com.co/suzuki/across-hibrida",
+    "precio_fecha": "24-dic-2026",
+    "bono_dic": null
+   },
+   {
+    "version": "GLX 4x4 AT All-Grip (2027)",
+    "precio_cop": 129990000,
+    "precio_fuente": "https://ayurauto.com.co/suzuki/across-hibrida",
+    "precio_fecha": "24-dic-2026",
+    "bono_dic": null
+   }
+  ],
+  "potencia_hp": 101,
+  "baul_l": 333,
+  "airbags": 6,
+  "adas_txt": "Frenado autónomo, alerta de colisión frontal, mantenimiento de carril, alerta y asistente de cambio de carril, punto ciego, crucero adaptativo, alerta de tráfico cruzado trasero y luces altas automáticas (El Carro Colombiano), más cámara 360. No queda claro qué trae cada versión.",
+  "ncap": "El Carro Colombiano dice 5* Global NCAP. No lo verifiqué: es el Maruti Victoris indio.",
+  "estrellas_ncap": null,
+  "garantia": "3 años o 100.000 km (El Carro Colombiano); no encontré garantía aparte del sistema híbrido",
+  "consumo_txt": null,
+  "autonomia_ev_km": null,
+  "entrega": null,
+  "web": "https://ayurauto.com.co/suzuki/across-hibrida",
+  "notas": "1.5 K15C atmosférico de 101 hp con mild hybrid de 12V. Hecho en India (Maruti). Lanzado en jun-2026; prensa y concesionario dicen que lo representa Inchcape. Ojo: es un mild hybrid de 12V, el más 'ligero' de todos. Pico y placa: verificar el RUNT de la unidad. Grand Vitara: ya no aparece en el catálogo del concesionario (el Across parece reemplazarla).",
+  "fuentes": [
+   "https://ayurauto.com.co/suzuki/across-hibrida",
+   "https://www.elcarrocolombiano.com/lanzamientos/suzuki-across-2026-colombia-precios-datos-suv-hibrida/",
+   "https://autosdeprimera.com/autos-de-primera/lanzamientos/nueva-suzuki-across-colombia-2026/"
+  ]
+ }
+]

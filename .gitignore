@@ -12,3 +12,7 @@ __pycache__/
 
 # Respaldos que deja el trabajo manual
 *.bak-*
+
+# Salida generada del artefacto (la arma artefacto/actualizar.py)
+artefacto/dist/
+artefacto/carros/dist/

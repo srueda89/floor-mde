@@ -18,6 +18,7 @@ import math
 import os
 import re
 import sys
+import threading
 import time
 import unicodedata
 import urllib.error
@@ -31,7 +32,10 @@ REPORTES = os.path.join(BASE, "reportes")
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0 Safari/537.36"
 PAUSA = 0.8  # segundos entre requests al mismo sitio
 
+PAUSAS = {"www.metrocuadrado.com": 2.5}  # 24/12: responde 429 con el ritmo normal
+
 LOG = []
+INCOMPLETAS = set()  # fuentes que no se leyeron completas en esta corrida (tope de tiempo)
 
 
 def log(msg):
@@ -41,19 +45,30 @@ def log(msg):
 
 # ---------------------------------------------------------------- HTTP
 
-def http_get(url, headers=None, intentos=3, encoding=None):
+def http_get(url, headers=None, intentos=3, encoding=None, con_url=False):
+    """Texto de la página. Con con_url=True devuelve (texto, url_final tras redirecciones)."""
     h = {"User-Agent": UA, "Accept-Language": "es-CO,es;q=0.9"}
     h.update(headers or {})
+    url = urllib.parse.quote(url, safe="%/:=&?~#+!$,;'@()*[]")  # tildes en la URL (antes: UnicodeEncodeError)
     for i in range(intentos):
         try:
             r = urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=40)
             cuerpo = r.read()
-            time.sleep(PAUSA)
-            return cuerpo.decode(encoding or r.headers.get_content_charset() or "utf-8", "replace")
-        except (urllib.error.URLError, TimeoutError) as e:
+            time.sleep(PAUSAS.get(urllib.parse.urlsplit(url).netloc, PAUSA))
+            texto = cuerpo.decode(encoding or r.headers.get_content_charset() or "utf-8", "replace")
+            return (texto, r.geturl()) if con_url else texto
+        except urllib.error.HTTPError as e:
+            if e.code < 500 and e.code != 429 or i == intentos - 1:  # 404 y compañía no mejoran reintentando
+                raise
+            if e.code == 429:  # el portal pide bajar el ritmo: respetar Retry-After o esperar 1, 2… min
+                ra = e.headers.get("Retry-After") or ""
+                time.sleep(min(int(ra) if ra.isdigit() else 60 * (i + 1), 300))
+            else:
+                time.sleep(10 * (i + 1))
+        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError):
             if i == intentos - 1:
                 raise
-            time.sleep(3 * (i + 1))
+            time.sleep(10 * (i + 1))  # conexión cortada por el portal: esperar antes de volver
 
 
 # ---------------------------------------------------------------- texto
@@ -88,7 +103,8 @@ FEATURES = {
     "ascensor": ["ascensor"],
     "balcón": ["balcon", "terraza"],
     "unidad cerrada": ["unidad cerrada", "conjunto cerrado", "urbanizacion cerrada", "enconjuntocerrado",
-                       "unidad residencial cerrada"],
+                       "unidad residencial", "conjunto residencial", "en conjunto", "dentro de unidad", "dentro del conjunto",
+                       "en unidad con", "unidad con piscina", "unidad con porteria"],
     "piso alto": ["piso alto", "pisos altos", "excelente vista", "vista panoramica", "vista a la ciudad"],
     "remodelado": ["remodelad", "remodelacion", "renovad", "renovacion", "actualizad", "modernizad", "moderno", "moderna",
                    "modernos", "modernas", "para estrenar", "a estrenar", "estrenar", "recien construid", "obra nueva",
@@ -121,9 +137,17 @@ RE_AMOBLADO = re.compile(r"amoblad|amueblad|furnished|amoblamiento completo")
 RE_NO_AMOBLADO = re.compile(r"sin amoblar|no amoblad|sin amueblar|no amueblad|sin muebles|unfurnished|no esta amoblad")
 
 
+RE_PARQ_COMUN = re.compile(r"(parqueaderos?|parqueos?|garajes?)\s+(comun(es|al|ales)?|de visitantes?|para visitantes?|visitantes?)")
+
+
 def detectar_features(texto, extra=()):
     t = " " + norm(texto) + " "
     out = []
+    # "parqueadero común/comunal/de visitantes" no es parqueadero propio: se saca del texto antes de buscar
+    sin_comun = RE_PARQ_COMUN.sub(" ", t)
+    if sin_comun != t and not any(k in sin_comun for k in FEATURES["parqueadero"]) and "parqueadero" not in extra:
+        out.append("parqueadero común")
+    t = sin_comun
     for f, kws in FEATURES.items():
         if any(n in t for n in NEGACIONES.get(f, [])):
             if f not in extra:  # el dato estructurado del portal manda sobre el texto
@@ -173,6 +197,8 @@ def registro(**kw):
         base["estrato"] = None
     if base["area"] is not None and base["area"] > 1000:  # lotes o errores de digitación
         base["area"] = None
+    if base["admin"] and base["admin"] <= 12000 and base["fuente"] != "airbnb":  # $1, $100: relleno del anunciante
+        base["admin"] = None
     if base["total"] is None and base["canon"]:
         base["total"] = base["canon"] + (base["admin"] or 0)
     return base
@@ -198,7 +224,7 @@ def fuente_fincaraiz(cfg, crit):
                     break
                 sf = json.loads(m.group(1))["props"]["pageProps"].get("fetchResult", {}).get("searchFast") or {}
                 info = sf.get("paginatorInfo") or {}
-                ultima = min(info.get("lastPage") or 1, 30)
+                ultima = min(info.get("lastPage") or 1, cfg.get("max_paginas", 400))  # 24/12: antes 30 (≈630 avisos por búsqueda)
                 if pagina == 1:
                     log(f"  fincaraiz {zona}/{tipo}" + (f" ({zpath})" if isinstance(zpaths, list) else "") + f": {info.get('total', 0)} avisos")
                 for it in sf.get("data") or []:
@@ -246,29 +272,69 @@ def _m2_initial_results(h):
     return obj
 
 
+def _partir_precio(lo, hi):
+    """Parte [lo, hi] por el precio redondo más cercano al centro (50k, luego 10k) o por la mitad."""
+    if hi - lo >= 100000:
+        mid = (lo + hi) // 2 // 50000 * 50000
+        if lo < mid < hi:
+            return [(lo, mid), (mid + 1, hi)]
+    c = (lo + hi) // 2
+    for paso in (50000, 10000):
+        ms = range(-(-lo // paso) * paso, hi + 1, paso)
+        if len(ms):
+            m = min(ms, key=lambda x: abs(x - c))
+            return [t for t in ((lo, m - 1), (m, m), (m + 1, hi)) if t[0] <= t[1]]
+    return [(lo, c), (c + 1, hi)]
+
+
 def fuente_metrocuadrado(cfg, crit):
+    """24/12: el portal ignora &from= (siempre devuelve la primera página, ~50): se parte por precio y, si un precio
+    exacto no cabe en una página, por área."""
+    fallas = 0  # seguidas: si el portal no responde se para y se conserva lo de la corrida anterior
     for zona, zpaths in cfg["zonas"].items():
         for zpath, tipo in ((z, t) for z in (zpaths if isinstance(zpaths, list) else [zpaths]) for t in crit["tipos"]):
             tslug = cfg["tipos"].get(tipo)  # una zona puede ser una lista de rutas
             if not tslug:
                 continue
-            desde, total = 0, 1
-            while desde < total and desde < 1000:
-                url = (f"https://www.metrocuadrado.com/{tslug}/arriendo/{zpath}/?search=save"
-                       f"&leaseRange=0,{crit['precio_max']}" + (f"&from={desde}" if desde else ""))
-                d = _m2_initial_results(http_get(url))
+            pila, ids, total0, consultas, cortados = [(0, crit["precio_max"], None)], set(), None, 0, 0
+            while pila:
+                lo, hi, ar = pila.pop()
+                url = (f"https://www.metrocuadrado.com/{tslug}/arriendo/{zpath}/?search=save&leaseRange={lo},{hi}"
+                       + (f"&areaRange={ar[0]},{ar[1]}" if ar else ""))
+                consultas += 1
+                try:
+                    d = _m2_initial_results(http_get(url))
+                except Exception as e:
+                    d = None
+                    log(f"  metrocuadrado {zona}/{tipo} {lo}-{hi} {ar or ''}: {type(e).__name__}: {str(e)[:60]}")
                 if not d:
-                    log(f"  metrocuadrado {zona}/{tipo}: sin initialResults (¿cambio de página?)")
-                    break
-                total = d.get("totalHits") or 0
-                res = d.get("results") or []
-                if desde == 0:
-                    log(f"  metrocuadrado {zona}/{tipo}" + (f" ({zpath})" if isinstance(zpaths, list) else "") + f": {total} avisos")
-                if not res:
-                    break
+                    INCOMPLETAS.add("metrocuadrado")
+                    fallas += 1
+                    if fallas >= 5:
+                        log("  metrocuadrado: 5 consultas seguidas sin datos; se para aquí")
+                        return
+                    continue
+                fallas = 0
+                total, res = d.get("totalHits") or 0, d.get("results") or []
+                if total0 is None:
+                    total0 = total
                 for r in res:
-                    yield _m2_item(r, zona)
-                desde += len(res)
+                    if r.get("midinmueble") not in ids:
+                        ids.add(r.get("midinmueble"))
+                        yield _m2_item(r, zona)
+                if total > len(res) and res:
+                    if lo < hi:
+                        pila += [(a, b, None) for a, b in _partir_precio(lo, hi)]
+                        continue
+                    a, b = ar or (0, 1000)
+                    if b - a > 1:
+                        m = (a + b) // 2 if ar else 60
+                        pila += [(lo, hi, (a, m)), (lo, hi, (m, b))]
+                    else:
+                        cortados += total - len(res)
+            log(f"  metrocuadrado {zona}/{tipo}" + (f" ({zpath})" if isinstance(zpaths, list) else "")
+                + f": {len(ids)} leídos de {total0} en {consultas} consultas"
+                + (f" (≈{cortados} sin leer)" if cortados else ""))
 
 
 def _m2_item(r, zona):
@@ -312,32 +378,83 @@ def _cc_get(path):
 
 
 def fuente_ciencuadras(cfg, crit):
+    """24/12: se parte por precio en toda la zona y, si algún precio exacto pasa de 20 avisos, se repite barrio por
+    barrio con todo el rango de precio. max_minutos 0 = sin tope."""
+    t0 = time.time()
+    limite = (cfg.get("max_minutos") or 0) * 60 or float("inf")
+    est = {"fallas": 0, "parar": False}
+
+    def consulta(ruta, lo, hi):
+        """(resultados dentro del rango, total) o None. Si el rango no tiene avisos, el portal rellena con
+        avisos de toda la zona (total = el de la zona): eso cuenta como vacío."""
+        if time.time() - t0 > limite or est["fallas"] >= 5:
+            if not est["parar"]:
+                log(f"  ciencuadras: se para en {ruta} ({'tope de tiempo' if est['fallas'] < 5 else '5 consultas seguidas sin datos'})")
+            est["parar"] = True
+            INCOMPLETAS.add("ciencuadras")
+            return None
+        try:
+            d = _cc_get(f"/arriendo/{ruta}/desde-{lo}/hasta-{hi}")
+        except Exception as e:
+            log(f"  ciencuadras {ruta} {lo}-{hi}: {type(e).__name__}")
+            d = None
+        if not d:
+            est["fallas"] += 1
+            INCOMPLETAS.add("ciencuadras")
+            return None
+        est["fallas"] = 0
+        res = d.get("results") or []
+        dentro = [r for r in res if lo <= (to_int(r.get("rentPrice")) or -1) <= hi]
+        if res and not dentro:
+            return [], 0
+        return dentro, (d.get("total") or 0) if len(dentro) == len(res) else len(dentro)
+
     for zona, zpath in cfg["zonas"].items():
         for tipo in crit["tipos"]:
             tslug = cfg["tipos"].get(tipo)
             if not tslug:
                 continue
-            vistos, truncados = 0, 0
-            pila = [(cfg.get("precio_desde", 600000), crit["precio_max"])]
-            while pila:
-                lo, hi = pila.pop()
-                d = _cc_get(f"/arriendo/{tslug}/{zpath}/desde-{lo}/hasta-{hi}")
-                if not d:
-                    log(f"  ciencuadras {zona}/{tipo} {lo}-{hi}: sin datos")
-                    continue
-                res = d.get("results") or []
-                total = d.get("total") or 0
-                if total > len(res) and hi - lo >= 100000:
-                    mid = (lo + hi) // 2 // 50000 * 50000
-                    if lo < mid < hi:
-                        pila += [(lo, mid), (mid, hi)]
+            ids, hechos, n, cortados, total0 = set(), set(), 0, 0, None
+            cola = [None]  # None = toda la zona; luego, cada barrio que aparezca
+            desborde = False
+            while cola and not est["parar"]:
+                b = cola.pop(0)
+                ruta = f"{tslug}/{zpath}" + (f"/{_slug(b)}" if b else "")
+                pila = [(cfg.get("precio_desde", 600000), crit["precio_max"])]
+                primera = True
+                while pila and not est["parar"]:
+                    lo, hi = pila.pop()
+                    q = consulta(ruta, lo, hi)
+                    n += 1
+                    if q is None:
                         continue
-                if total > len(res):
-                    truncados += total - len(res)
-                for r in res:
-                    vistos += 1
-                    yield _cc_item(r, zona)
-            log(f"  ciencuadras {zona}/{tipo}: {vistos} leídos" + (f" (≈{truncados} sin leer por límite de página)" if truncados else ""))
+                    res, total = q
+                    if total0 is None:
+                        total0 = total
+                    for r in res:
+                        nb = r.get("neighborhood") or ""
+                        if nb and _slug(nb) not in hechos:
+                            hechos.add(_slug(nb))
+                            cola.append(nb)
+                        if r.get("id") not in ids:
+                            ids.add(r.get("id"))
+                            yield _cc_item(r, zona)
+                    if b and primera and not any(_slug(r.get("neighborhood") or "") == _slug(b) for r in res):
+                        break  # el portal no reconoce ese barrio y rellena con otra cosa
+                    primera = False
+                    if total > len(res):
+                        if lo < hi:
+                            pila += _partir_precio(lo, hi)
+                        elif b:
+                            cortados += total - len(res)
+                        else:
+                            desborde = True
+                if b is None and not desborde:
+                    break  # la zona entera cupo partiendo por precio
+            log(f"  ciencuadras {zona}/{tipo}: {len(ids)} leídos de {total0} en {n} consultas, {int((time.time() - t0) / 60)} min"
+                + (f" (≈{cortados} sin leer: más de 20 al mismo precio y barrio)" if cortados else ""))
+            if est["parar"]:
+                return
 
 
 def _cc_item(r, zona):
@@ -350,13 +467,18 @@ def _cc_item(r, zona):
     if (to_int(r.get("garages")) or 0) > 0:
         extra.append("parqueadero")
     tipo = tipo_norm(r.get("realEstateType"))
+    renta, admin = to_int(r.get("rentPrice")), to_int(r.get("adminValue")) or None
+    if admin and (admin <= 12000 or not renta or admin >= renta):
+        admin = None
+    canon = renta - admin if admin else renta
     barrio = r.get("neighborhood") or r.get("neighborhoodUser") or ""  # neighborhoodUser lo escribe el anunciante y suele estar mal
     return registro(
         whatsapp=cel(r.get("contactWhatsapp")) or cel(r.get("contactPhone")), telefono=r.get("contactPhone") or None,
         id=f"ciencuadras:{r.get('id')}", fuente="ciencuadras", url="https://www.ciencuadras.com" + (r.get("url") or ""),
         titulo=f"{r.get('realEstateType', '')} en arriendo, {barrio.title()}", tipo=tipo, zona=zona,
-        barrio=barrio.title(), comuna=(r.get("locality") or "").title(), canon=to_int(r.get("rentPrice")),
-        admin=to_int(r.get("adminValue")) or None, admin_nota="admin incluida (portal)", area=to_float(r.get("privateArea")) or to_float(r.get("area")),
+        barrio=barrio.title(), comuna=(r.get("locality") or "").title(), canon=canon,
+        # 24/12: rentPrice ya trae la admin; antes se sumaba dos veces en el total
+        admin=admin, admin_nota="" if admin else "admin incluida (portal)", area=to_float(r.get("privateArea")) or to_float(r.get("area")),
         habs=to_int(r.get("rooms")), banos=to_int(r.get("baths")), parqueaderos=to_int(r.get("garages")),
         estrato=to_int(r.get("stratum")), lat=to_float(coords.get("latitude")), lon=to_float(coords.get("longitude")),
         img=r.get("image"), publicado=(r.get("createdAt") or "")[:10] or None, descripcion="",
@@ -617,48 +739,42 @@ def fuente_houm(cfg, crit):
 
 
 def fuente_santafe(cfg, crit):
-    for tipo in crit["tipos"]:
-        rtype = cfg["tipos"].get(tipo)
-        if not rtype:
-            continue
-        pagina, n, refs = 1, 0, set()
-        while pagina <= 30:
-            q = ([("bussines_type", "Arrendar")] + [("sector", s) for s in cfg["sectores"]]
-                 + [("real_estate_type", rtype), ("desde", 0), ("hasta", crit["precio_max"]), ("page", pagina)])
-            try:
-                s = http_get("https://www.arrendamientossantafe.com/propiedades/?" + urllib.parse.urlencode(q))
-            except urllib.error.HTTPError as e:
-                if e.code == 404:
-                    break
-                raise
-            cards = s.split('property-card">')[1:]
-            refs_pag = set(re.findall(r'href="/propiedad/([^/"]+)/', s))
-            if not cards or refs_pag <= refs:  # pasada la última página repite resultados
-                break
-            refs |= refs_pag
-            for c in cards:
-                def g(rx):
-                    m = re.search(rx, c, re.S)
-                    return m.group(1).strip() if m else None
-                ref = g(r'href="/propiedad/([^/"]+)/')
-                if not ref:
-                    continue
-                t = g(r"Tipo:\s*([^<]+)") or rtype
-                if tipo_norm(t) != tipo:
-                    continue
-                barrio = html.unescape(g(r"Ubicaci.n:\s*([^<]+)") or "")
-                n += 1
-                yield registro(
-                    contacto="Arrendamientos Santa Fe", whatsapp=cel(cfg.get("whatsapp")),
-                    id=f"santafe:{ref}", fuente="santafe", url=f"https://www.arrendamientossantafe.com/propiedad/{ref}/",
-                    titulo=f"{t} en arriendo, {barrio.title()}", tipo=tipo, zona=_zona_por_texto(barrio, cfg.get("zona_por_sector", {})),
-                    barrio=barrio.title(), canon=to_int(re.sub(r"\D", "", g(r'class="precio[^"]*">\s*<p[^>]*>\s*\$([\d.]+)') or "")),
-                    admin=None, admin_nota="admin no informada", area=to_float(g(r'class="area">([\d.,]+)m')),
-                    habs=to_int(g(r'bed-icon[^>]*>(\d+)')), parqueaderos=to_int(g(r'car-icon[^>]*>(\d+)')),
-                    img=g(r"background-image:\s*url\(['\"]?([^)'\"]+)"),
-                    features=["parqueadero"] if (to_int(g(r'car-icon[^>]*>(\d+)')) or 0) > 0 else [])
-            pagina += 1
-        log(f"  santafe {tipo}: {n} leídos")
+    """Arrendamientos Santa Fe. Desde nov-2026 la web es Next.js y carga los avisos de /apisf/properties (JSON, 12 por
+    página, con lat/lng). Trae todos los arriendos y filtra acá tipo, precio y zona (sin admin: está en la ficha)."""
+    pagina, n, vistos = 1, 0, set()
+    while pagina <= cfg.get("max_paginas", 200):
+        d = json.loads(http_get(f"https://arrendamientossantafe.com/apisf/properties?page={pagina}&oferta=Arriendo"))
+        for it in d.get("results") or []:
+            ref = it.get("codigo") or it.get("id")
+            if not ref or ref in vistos:
+                continue
+            vistos.add(ref)
+            t = it.get("type") or ""
+            if re.search(r"local|oficina|bodega|consultorio|lote|finca|habitaci", norm(t)):
+                continue
+            tipo = tipo_norm(t)
+            if tipo not in crit["tipos"]:
+                continue
+            canon = to_int(it.get("price_raw"))
+            if not canon or canon > crit["precio_max"]:
+                continue
+            lat, lon = to_float(it.get("lat")), to_float(it.get("lng"))
+            barrio, ciudad = it.get("location") or "", it.get("ciudad") or ""
+            if not _en_zona(ciudad, barrio, lat, lon):
+                continue
+            n += 1
+            yield registro(
+                contacto="Arrendamientos Santa Fe", whatsapp=cel(cfg.get("whatsapp")),
+                id=f"santafe:{ref}", fuente="santafe", url=f"https://arrendamientossantafe.com/propiedad/{ref}",
+                titulo=f"{t} en arriendo, {barrio}", tipo=tipo, zona=_zona_mde(ciudad, barrio),
+                barrio=barrio, comuna=ciudad, canon=canon, admin=None, admin_nota="admin no informada",
+                area=to_float(re.sub(r"[^\d.,]", "", it.get("size") or "").replace(",", ".") or None),
+                habs=to_int(it.get("bedrooms")), banos=to_int(it.get("bathrooms")), lat=lat, lon=lon,
+                img=it.get("image"), features=detectar_features(t))
+        if not d.get("has_more"):
+            break
+        pagina += 1
+    log(f"  santafe: {n} en zona y rango de {len(vistos)} leídos ({pagina} páginas)")
 
 
 def _zona_por_texto(texto, mapa):
@@ -938,7 +1054,7 @@ def fuente_wasi(cfg, crit):
                     continue
                 tslug, tid = spec
                 pagina, ultima, n, fuera = 1, 1, 0, 0
-                while pagina <= min(ultima, cfg.get("max_paginas", 20)):
+                while pagina <= min(ultima, cfg.get("max_paginas", 200)):
                     h = http_get(f"https://{dominio}/s/{tslug}/alquiler?id_property_type={tid}&business_type%5B0%5D=for_rent"
                                  f"&min_price=0&max_price={crit['precio_max']}&order_by=min_price&order=asc&page={pagina}")
                     ultima = max([ultima] + [int(x) for x in re.findall(r"[?&;]page=(\d+)", h)])
@@ -1081,8 +1197,12 @@ def fuente_simi(cfg, crit):
             for nombre_c, path in inm["consultas"].items():
                 url0 = base + path.format(precio_max=crit["precio_max"])
                 url, paginas, n, vistos = url0, 0, 0, set()
-                while url and paginas < cfg.get("max_paginas", 20):
-                    h = http_get(url)
+                while url and paginas < cfg.get("max_paginas", 200):
+                    try:
+                        h = http_get(url)
+                    except urllib.error.HTTPError as e:  # una consulta caída no tumba las otras inmobiliarias
+                        log(f"  ERROR {pref} {nombre_c}: HTTP {e.code} en {url}")
+                        break
                     paginas += 1
                     tarjetas = _simi_tarjetas(h, base)
                     nuevas = 0
@@ -1138,7 +1258,7 @@ def fuente_spa_domus(cfg, crit):
     for dominio, inm in cfg["inmobiliarias"].items():
         for mun, city in cfg["ciudades"].items():
             pagina, ultima, n, total = 1, 1, 0, 0
-            while pagina <= min(ultima, cfg.get("max_paginas", 30)):
+            while pagina <= min(ultima, cfg.get("max_paginas", 200)):
                 d = json.loads(http_get(f"https://{dominio}/api/properties?biz=1&city={city}&pcmin=0"
                                         f"&pcmax={crit['precio_max']}&page={pagina}", {"Accept": "application/json"}))
                 ultima, total = d.get("last_page") or 1, d.get("total") or 0
@@ -1189,7 +1309,7 @@ def fuente_bemsa(cfg, crit):
                 if not tid:
                     continue
                 pagina, total, n = 1, 1, 0
-                while (pagina - 1) * 12 < total and pagina <= cfg.get("max_paginas", 20):
+                while (pagina - 1) * 12 < total and pagina <= cfg.get("max_paginas", 200):
                     h = http_get(f"{base}/arriendos.php?page={pagina}&tipo={tid}&departamento=0&ciudad={ciudad}&barrio=0"
                                  f"&pdesde=0&phasta={crit['precio_max']}&adesde=&ahasta=")
                     total = to_int((re.search(r"var cantidad\s*=\s*'(\d+)'", h) or [None, "0"])[1]) or 0
@@ -1255,7 +1375,7 @@ def fuente_duquegiraldo(cfg, crit):
                 if not clase:
                     continue
                 pagina, ultima, n = 1, 1, 0
-                while pagina <= min(ultima, cfg.get("max_paginas", 20)):
+                while pagina <= min(ultima, cfg.get("max_paginas", 200)):
                     h = http_get(f"{base}/propiedades/arriendo?clase={clase}&c={c_id}&price_f=0&price_t={crit['precio_max']}&page={pagina}")
                     ultima = max([ultima] + [int(x) for x in re.findall(r"[?&;]page=(\d+)", h)])
                     for c in h.split('<div class="property-card">')[1:]:
@@ -1324,7 +1444,7 @@ def fuente_escala(cfg, crit):
                 if not tid:
                     continue
                 pagina, total, n, vistos = 1, 1, 0, 0
-                while vistos < total and pagina <= cfg.get("max_paginas", 20):
+                while vistos < total and pagina <= cfg.get("max_paginas", 200):
                     d = json.loads(http_get(f"{base}/api/v2/propiedades?tipOper=Arriendo&ciudad={ciudad}&tipoInm={tid}"
                                             f"&limite=50&pagina={pagina}", {"Accept": "application/json"}))
                     total, props = d.get("total") or 0, d.get("propiedades") or []
@@ -1378,7 +1498,7 @@ def fuente_puntopropiedad(cfg, crit):
     vistos = set()
     for zona, loc in cfg["consultas"].items():
         pagina, ultima, n = 1, 1, 0
-        while pagina <= min(ultima, cfg.get("max_paginas", 40)):
+        while pagina <= min(ultima, cfg.get("max_paginas", 200)):
             url = (f"https://www.puntopropiedad.com/arriendo/{cfg['tipos']}/{loc}/f_0-{crit['precio_max']}-precio,"
                    f"{cfg.get('area_min', crit['area_min'])}-m2" + (f"/p_{pagina}" if pagina > 1 else ""))
             h = http_get(url)
@@ -1629,6 +1749,40 @@ def _ab_ficha(h):
             "resumen": re.sub(r"\s+", " ", desc).strip()[:400]}
 
 
+def fuente_garantia(cfg, crit):
+    """Garantía Inmobiliaria. Desde nov-2026 su web ya no es SIMI: /propiedades/ trae todas las tarjetas en una página
+    (alquiler y venta juntas). Se toman las de 'Alquiler' y se filtra tipo, precio y zona acá."""
+    h = http_get("https://www.garantiainmobiliaria.com.co/propiedades/?transaccion=arriendo")
+    vistos, n = set(), 0
+    for p in re.split(r'(?=<a[^>]+href="/propiedad/)', h)[1:]:
+        u = re.match(r'<a[^>]+href="(/propiedad/[^"]+)"', p).group(1)
+        t = [x.strip() for x in html.unescape(re.sub(r"<[^>]+>", "\n", p)).split("\n") if x.strip()]
+        if u in vistos or len(t) < 8 or t[0] != "Alquiler" or "Código" not in t:
+            continue
+        vistos.add(u)
+        i = t.index("Código")
+        code = t[i + 1]
+        tipo = tipo_norm(t[1])
+        canon = to_int(re.sub(r"\D", "", t[2]))
+        if tipo not in crit["tipos"] or not canon or canon > crit["precio_max"]:
+            continue
+        lugar = next((x for x in t if " · " in x), "")
+        barrio, _, mun = lugar.partition(" · ")
+        if not _en_zona(mun, f"{barrio} {mun}"):
+            continue
+        nums = t[i + 2:i + 6]
+        area = to_float(re.sub(r"[^\d.,]", "", nums[0]).replace(",", ".")) if nums else None
+        habs, banos, parq = (to_int(x) for x in (nums[1:4] + [None] * 3)[:3])
+        n += 1
+        yield registro(
+            contacto="Garantía Inmobiliaria", whatsapp=cel(cfg.get("whatsapp")),
+            id=f"garantia:{code}", fuente="garantia", url="https://www.garantiainmobiliaria.com.co" + u,
+            titulo=f"{t[1]} en arriendo, {barrio}", tipo=tipo, zona=_zona_mde(mun, f"{barrio} {mun}"), barrio=barrio,
+            comuna=mun, canon=canon, admin=None, admin_nota="admin no informada", area=area or None, habs=habs,
+            banos=banos, parqueaderos=parq, features=["parqueadero"] if (parq or 0) > 0 else [])
+    log(f"  garantia: {n} en zona y rango de {len(vistos)} en alquiler")
+
+
 FUENTES = {
     "fincaraiz": fuente_fincaraiz,
     "metrocuadrado": fuente_metrocuadrado,
@@ -1641,6 +1795,7 @@ FUENTES = {
     "arrendamientosenvigado": fuente_arrendamientosenvigado,
     "wasi": fuente_wasi,
     "simi": fuente_simi,
+    "garantia": fuente_garantia,
     "spa_domus": fuente_spa_domus,
     "bemsa": fuente_bemsa,
     "duquegiraldo": fuente_duquegiraldo,
@@ -1691,6 +1846,7 @@ def enriquecer(avisos, previos, cfg):
     directorio = {norm(k): cel(v) for k, v in cfg.get("contacto", {}).get("directorio", {}).items()}
     vigilar = [norm(k) for k in cfg["preferencias"].get("vigilar", [])]
     fichas, max_fichas = 0, cfg.get("contacto", {}).get("max_fichas_por_corrida", 300)
+    fallas_m2 = 0  # seguidas: si el portal bloquea, se dejan las fichas que faltan para otra corrida
     for r in avisos:
         prev = previos.get(r["id"]) or {}
         if not r["whatsapp"] and prev.get("whatsapp"):
@@ -1713,13 +1869,16 @@ def enriquecer(avisos, previos, cfg):
         if r["fuente"] == "metrocuadrado" and r["admin"] is None:
             if prev.get("admin_leida"):
                 r["admin"], r["admin_leida"] = prev.get("admin"), True
-            elif fichas < max_fichas:
+            elif fichas < max_fichas and fallas_m2 < 3:
                 fichas += 1
-                r["admin_leida"] = True
                 try:
                     m = re.search(r"[Aa]dministraci[oó]n[^$0-9]{0,40}\$?\s*([\d.,]{5,})", http_get(r["url"]))
                     r["admin"] = to_int(re.sub(r"\D", "", m.group(1))) if m else None
+                    if r["admin"] and (r["admin"] <= 12000 or r["admin"] > (r["canon"] or 0)):
+                        r["admin"] = None
+                    r["admin_leida"], fallas_m2 = True, 0
                 except Exception as e:
+                    fallas_m2 += 1
                     log(f"  ficha {r['id']}: {type(e).__name__}")
             if r["admin"]:
                 r["total"], r["admin_nota"] = r["canon"] + r["admin"], ""
@@ -1874,13 +2033,22 @@ def tiempos_ruta(avisos, previos, cfg):
 def aviso_vivo(r):
     """None si el aviso sigue publicado con su precio; si no, el motivo."""
     try:
-        h = http_get(r["url"], intentos=1, encoding="latin-1" if r["fuente"] == "espaciourbano" else None)
+        h, final = http_get(r["url"], intentos=1, encoding="latin-1" if r["fuente"] == "espaciourbano" else None, con_url=True)
+    except urllib.error.HTTPError as e:
+        return f"el portal responde {e.code}" if e.code in (404, 410) else f"no abre (HTTP {e.code})"
     except Exception as e:
         return f"no abre ({type(e).__name__}: {str(e)[:60]})"
+    # retirado → redirige al listado u otra página: la URL final (o la canónica) ya no lleva el id del aviso
+    codigo = r["id"].split(":", 1)[-1]
+    if r["fuente"] in ("fincaraiz", "metrocuadrado", "ciencuadras") and codigo:
+        canon_url = (re.search(r'<link[^>]+rel="canonical"[^>]+href="([^"]+)"', h) or [None, ""])[1]
+        if codigo not in final and codigo not in canon_url:
+            return "redirige a otra página (aviso retirado)"
     plano = re.sub(r"\D", "", h)
     canon = str(r["canon"] or "")
-    # albertoalvarez trae "no está disponible" en la plantilla aunque el aviso esté activo: ahí solo cuenta el precio
-    if r["fuente"] != "albertoalvarez" and re.search(r"inmueble no encontrado|ya fue arrendado|p[aá]gina no encontrada|ya no est[aá] disponible", h, re.I):
+    # albertoalvarez y santafe (Next.js) traen "no está disponible"/"página no encontrada" en la plantilla aunque el aviso
+    # esté activo: ahí solo cuenta el precio
+    if r["fuente"] not in ("albertoalvarez", "santafe") and re.search(r"inmueble no encontrado|ya fue arrendado|p[aá]gina no encontrada|ya no est[aá] disponible", h, re.I):
         return "el portal dice que ya no está disponible"
     # uribienes y lasvegas (Domus) pintan la ficha con JS: el precio no viene en el HTML, solo se prueba que abra
     if r["fuente"] in ("uribienes", "lasvegas"):
@@ -1948,7 +2116,10 @@ def filtros_finales(avisos, cfg):
         texto_largo = texto + " " + norm(r.get("resumen") or r.get("descripcion") or "")
         f = set(r["features"])
         motivo = None
-        if any(m in texto for m in c.get("excluir_municipios", [])):
+        muni_desc = [m for m in c.get("excluir_municipios", [])
+                     if re.search(rf"\b(en|municipio de|sector de|ubicad[oa] en|queda en)\s+(el\s+)?{re.escape(m)}\b", texto_largo)
+                     and not re.search(rf"\b(cerca|a \d+ ?min\w*|limite|frontera|via)\s+(de|a|con)?\s*(la\s+)?{re.escape(m)}\b", texto_largo)]
+        if any(m in texto for m in c.get("excluir_municipios", [])) or muni_desc:
             motivo = "municipio excluido"
         elif c.get("solo_doble_ambiente") and (r["tipo"] == "apartaestudio" or r["habs"] == 0
                                                or re.search(r"\bloft\b|apartaestudio|aparta estudio|monoambiente", texto_largo)):
@@ -2005,6 +2176,10 @@ def puntaje(r, cfg):
             s += w["en_carro"] if r["min_carro"] <= rt.get("carro_max_min", 15) else w["lejos"]
     elif d is not None:
         s += w["a_pie"] if d <= ref["a_pie_km"] else w["en_carro"] if d <= ref["carro_km"] else w["lejos"]
+    if r.get("min_carro") is not None:  # 21/12: lo principal es lo cerca, resta por minuto
+        s -= w.get("por_minuto_carro", 0) * r["min_carro"]
+    if r.get("estrato"):  # 21/12: prioriza estrato 4+; sin dato no suma ni resta
+        s += w.get("estrato_4_mas", 0) if r["estrato"] >= 4 else w.get("estrato_3", 0) if r["estrato"] == 3 else 0
     if d is not None and d <= ref.get("cercania_km", 0):
         s += w.get("cercania_especial", 0)  # cercanía especial: ≤ cercania_km en línea recta a la referencia
     if r["zona"] in pr.get("zonas_preferidas", []):
@@ -2119,6 +2294,14 @@ def escribir_csv(vigentes, ruta):
 
 # ---------------------------------------------------------------- main
 
+def corregir_cc_viejo(r):
+    """Avisos de ciencuadras guardados antes del 24/12 con la admin sumada dos veces. Correrla de nuevo no cambia nada."""
+    c, a = r.get("canon"), r.get("admin")
+    if r.get("fuente") == "ciencuadras" and c and a and r.get("total") == c + a and "incluida" in (r.get("admin_nota") or "") and a < c:
+        r["precio_hist"] = [[f, v - a if v else v] for f, v in r.get("precio_hist") or []]
+        r["canon"], r["total"], r["admin_nota"] = c - a, c, ""
+
+
 def regenerar(abrir=False):
     """Aplica la config actual (filtros finales, puntaje, estrellas) a la última corrida y reescribe el reporte."""
     cfg = cargar_config()
@@ -2135,6 +2318,8 @@ def regenerar(abrir=False):
         if m:
             desc0[m] = desc0.get(m, 0) + 1
             vs.remove(r)
+    for r in vs:
+        corregir_cc_viejo(r)
     marcas = cargar(os.path.join(DATA, "marcas.json"), {})
     a_mano = [r for r in vs if r["id"] in marcas.get("descartados", [])]
     if a_mano:
@@ -2159,16 +2344,59 @@ def regenerar(abrir=False):
     ruta = os.path.join(REPORTES, "ultimo.html")
     escribir_reporte(vs, nuevos, set(u["bajas"]), meta, ruta)
     escribir_csv(vs, os.path.join(REPORTES, "ultimo.csv"))
+    # 21/12: tops.py y artefacto/build_data.py leen ultimo.json; sin esto no veían el puntaje nuevo
+    guardar(os.path.join(DATA, "ultimo.json"), {"meta": u["meta"], "nuevos": u["nuevos"], "bajas": u["bajas"],
+                                                "vigentes": [{k: v for k, v in r.items() if k != "descripcion"} for r in vs]})
     log(f"Regenerado: {len(vs)} vigentes · descartes nuevos {desc}")
     if abrir:
         webbrowser.open("file:///" + ruta.replace("\\", "/"))
     return 0
 
 
+def limitar_breve(cfg):
+    """--breve: topes de páginas y fichas por fuente, solo para esta corrida (config.json no cambia)."""
+    for nombre in FUENTES:
+        f = cfg["fuentes"].get(nombre)
+        if not f:
+            continue
+        f["max_paginas"] = min(f.get("max_paginas", 30), 30)
+        for k in ("max_fichas_por_corrida", "max_fichas"):
+            if k in f:
+                f[k] = min(f[k], 150)
+
+
+def leer_en_paralelo(cfg, parcial, sin, solo, reanudar, ahora):
+    """Un hilo por fuente; cada una deja su punto de control en data/parcial/<fecha>. La que falla no lo deja."""
+    def leer(nombre, fn):
+        t0 = time.time()
+        try:
+            L = list(fn(cfg["fuentes"][nombre], cfg["criterios"]))
+            guardar(os.path.join(parcial, nombre + ".json"),
+                    {"fecha": ahora, "incompleta": nombre in INCOMPLETAS, "avisos": L})
+            log(f"[{nombre}] lista: {len(L)} avisos en {int((time.time() - t0) / 60)} min"
+                + (" (incompleta)" if nombre in INCOMPLETAS else ""))
+        except Exception as e:
+            log(f"[{nombre}] falló en paralelo, se reintenta después: {type(e).__name__}: {e}")
+    hilos = [threading.Thread(target=leer, args=(n, f), daemon=True) for n, f in FUENTES.items()
+             if cfg["fuentes"].get(n, {}).get("activa") and n not in sin and solo in (None, n)
+             and not (reanudar and os.path.exists(os.path.join(parcial, n + ".json")))]
+    for h in hilos:
+        h.start()
+    for h in hilos:
+        h.join()
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--abrir", action="store_true", help="abrir el reporte al terminar")
     ap.add_argument("--solo", help="correr solo esta fuente")
+    ap.add_argument("--sin", help="saltar estas fuentes (separadas por coma); sus avisos de la corrida anterior se conservan")
+    ap.add_argument("--reanudar", action="store_true",
+                    help="reusar las fuentes ya leídas hoy (data/parcial/AAAA-MM-DD) en vez de volver a pedirlas")
+    ap.add_argument("--paralelo", action="store_true",
+                    help="leer las fuentes a la vez (un hilo por sitio: cada portal sigue recibiendo una petición a la vez)")
+    ap.add_argument("--breve", action="store_true",
+                    help="corrida corta: sin ciencuadras ni metrocuadrado (se conservan sus avisos) y con menos páginas y fichas")
     ap.add_argument("--sin-guardar", action="store_true", help="no actualizar data/vistos.json")
     ap.add_argument("--regenerar", action="store_true",
                     help="rearmar el reporte desde data/ultimo.json con la config actual, sin bajar nada")
@@ -2187,13 +2415,36 @@ def main():
     avisos = estado["avisos"]
     global VISTOS_PREVIOS
     VISTOS_PREVIOS = set(estado.get("ids_vistos") or []) | set(avisos)
+    for r in avisos.values():
+        corregir_cc_viejo(r)
     primera = not avisos
     ahora = dt.datetime.now().strftime("%Y-%m-%d %H:%M")
 
     crudos, errores, conteo_fuente = [], {}, {}
+    sin = {s.strip() for s in (args.sin or "").split(",") if s.strip()}
+    if args.breve:
+        sin |= {"ciencuadras", "metrocuadrado"} - {args.solo}
+        limitar_breve(cfg)
+    parcial = os.path.join(DATA, "parcial", ahora[:10])
+    if args.paralelo and not args.sin_guardar:
+        leer_en_paralelo(cfg, parcial, sin, args.solo, args.reanudar, ahora)
+        args.reanudar = True  # el ciclo de abajo toma los puntos de control y reintenta la fuente que falló
     for nombre, fn in FUENTES.items():
         fcfg = cfg["fuentes"].get(nombre, {})
+        if fcfg.get("activa") and nombre in sin:
+            log(f"[{nombre}] saltada (--sin): se conservan sus avisos de la corrida anterior")
+            INCOMPLETAS.add(nombre)
+            continue
         if not fcfg.get("activa") or (args.solo and args.solo != nombre):
+            continue
+        ck = os.path.join(parcial, nombre + ".json")
+        if args.reanudar and os.path.exists(ck):
+            g = cargar(ck, {})
+            crudos.extend(g.get("avisos", []))
+            if g.get("incompleta"):
+                INCOMPLETAS.add(nombre)
+            conteo_fuente[nombre] = len(g.get("avisos", []))
+            log(f"[{nombre}] reusada de {ck}: {conteo_fuente[nombre]} avisos")
             continue
         log(f"[{nombre}]")
         n0 = len(crudos)
@@ -2202,8 +2453,26 @@ def main():
                 crudos.append(r)
         except Exception as e:  # una fuente caída no frena las demás
             errores[nombre] = f"{type(e).__name__}: {e}"
+            INCOMPLETAS.add(nombre)  # lo que faltó por leer se conserva de la corrida anterior
             log(f"  ERROR {nombre}: {errores[nombre]}")
         conteo_fuente[nombre] = len(crudos) - n0
+        if not args.sin_guardar and nombre not in errores:  # punto de control: si la corrida se corta, --reanudar sigue de aquí
+            try:
+                guardar(ck, {"fecha": ahora, "incompleta": nombre in INCOMPLETAS, "avisos": crudos[n0:]})
+            except Exception as e:
+                log(f"  (no se pudo guardar el punto de control de {nombre}: {type(e).__name__})")
+
+    # fuentes saltadas o cortadas: se arrastran sus avisos vigentes de la corrida anterior que no se leyeron hoy
+    if INCOMPLETAS:
+        leidos_hoy = {r["id"] for r in crudos}
+        prev = cargar(os.path.join(DATA, "ultimo.json"), {}).get("vigentes", [])
+        for f in sorted(INCOMPLETAS):
+            arr = [dict(r, arrastrado=True) for r in prev if r.get("fuente") == f and r["id"] not in leidos_hoy]
+            for r in arr:
+                corregir_cc_viejo(r)
+            crudos.extend(arr)
+            conteo_fuente[f + " (de la corrida anterior)"] = len(arr)
+            log(f"[{f}] {len(arr)} avisos conservados de la corrida anterior")
 
     # filtrar y deduplicar
     descartes, pasan, por_id = {}, [], {}
@@ -2271,7 +2540,7 @@ def main():
                 if r["total"] < hist[-2][1]:
                     bajas.add(r["id"])
             r["precio_hist"] = hist or [[ahora[:10], r["total"]]]
-        r["ultimo_visto"] = ahora
+        r["ultimo_visto"] = (prev or {}).get("ultimo_visto", ahora) if r.get("arrastrado") else ahora
     asignar_estrellas(unicos)
     unicos.sort(key=lambda r: (-(r["id"] in nuevos), -r["puntaje"], r["total"] or 0))
 
@@ -2279,6 +2548,7 @@ def main():
         "fecha": ahora, "primera_corrida": primera, "ultima_corrida_anterior": estado["meta"].get("ultima_corrida"),
         "leidos": len(por_id), "vigentes": len(unicos), "nuevos": len(nuevos), "bajas": len(bajas),
         "por_fuente": conteo_fuente, "descartes": descartes, "errores": errores, "criterios": cfg["criterios"],
+        "incompletas": sorted(INCOMPLETAS),
         "preferencias": cfg["preferencias"], "contacto": cfg.get("contacto", {}), "mapa": cfg.get("mapa", {}),
     }
 
@@ -2286,6 +2556,16 @@ def main():
         for r in unicos:
             guardado = {k: v for k, v in r.items() if k != "descripcion"}
             avisos[r["id"]] = guardado
+        # lo viejo: avisos que no aparecen hace más de retener_dias y no tienen marca (favorito, nota, descarte) salen
+        # del estado; si vuelven a publicarse cuentan como nuevos
+        dias = cfg.get("reporte", {}).get("retener_dias", 30)
+        limite = (dt.datetime.now() - dt.timedelta(days=dias)).strftime("%Y-%m-%d")
+        marcados = set(marcas.get("favoritos", [])) | set(marcas.get("notas", {})) | set(marcas.get("descartados", []))
+        viejos = [k for k, v in avisos.items() if (v.get("ultimo_visto") or "")[:10] < limite and k not in marcados]
+        for k in viejos:
+            del avisos[k]
+        if viejos:
+            log(f"  estado: {len(viejos)} avisos sin aparecer hace más de {dias} días borrados de vistos.json")
         estado["meta"] = {"ultima_corrida": ahora}
         estado["ids_vistos"] = sorted(VISTOS_PREVIOS | set(por_id))
         guardar(os.path.join(DATA, "vistos.json"), estado)

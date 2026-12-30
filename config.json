@@ -118,10 +118,14 @@
       "precio_ideal": 1.5,
       "precio_por_100k_extra": 0.5,
       "a_pie": 3,
-      "en_carro": 1.5,
-      "lejos": -1,
+      "en_carro": 0,
+      "lejos": 0,
       "zona_preferida": 1.5,
       "cercania_especial": 2,
+      "por_minuto_carro": 0.5,
+      "estrato_4_mas": 1.5,
+      "estrato_3": -1,
+      "nota_21_12": "21/12: lo principal es lo cerca (resta por_minuto_carro por cada minuto en carro a la referencia; en_carro y lejos en 0 para no contar doble) y luego estrato 4+ (suma estrato_4_mas, resta estrato_3; sin dato no suma ni resta). Estrato 3 no descarta: estrato_min sigue en 3.",
       "deseable_sin_dato": -0.5,
       "admin_informada": 0.5,
       "features": {
@@ -160,23 +164,23 @@
   },
   "contacto": {
     "nota": "El botón de WhatsApp abre el chat con este mensaje ya escrito; el envío lo hace el usuario.",
-    "mudanza": "mediados de noviembre de 2026 (alrededor del 15)",
-    "saludo": "Hola, buen día. Vi este inmueble y me interesa arrendarlo para entrar en {mudanza}:",
+    "mudanza": "la última semana de enero (desde el 25)",
+    "saludo": "Hola, buen día. Vi este inmueble y me interesa arrendarlo para entrar {mudanza}:",
     "pedido": "¿Me pueden enviar una cotización con lo siguiente?",
     "siempre": [
-      "Disponibilidad para entrar en {mudanza} (fecha exacta)",
+      "¿Para cuándo está disponible? Fecha exacta de entrega",
       "Canon + administración y qué incluye la administración",
       "Costo total para entrar: estudio, póliza, primer mes y cualquier otro cobro",
       "Requisitos: fiador o póliza, ingresos, documentos",
       "Contrato a 1 año: ¿cuánto es el incremento anual y cómo es la renovación?"
     ],
-    "cierre": "¿Cuándo lo puedo visitar? Gracias.",
+    "cierre": "Si este ya no está disponible, ¿tienen opciones parecidas en tamaño y precio, con fácil acceso al CC Oviedo, con parqueadero y, ojalá, en conjunto o unidad cerrada?\n\n¿Cuándo lo puedo visitar? Gracias.",
     "estimacion": {
       "nota": "Valores de referencia para la tarjeta; se confirman con la cotización. En vivienda urbana la ley 820 no permite depósitos en dinero.",
       "estudio": 150000,
       "meses_contrato": 3
     },
-    "max_fichas_por_corrida": 300,
+    "max_fichas_por_corrida": 1500,
     "directorio": {
       "alberto alvarez": "3104160731",
       "santa fe": "3006557529",
@@ -447,7 +451,7 @@
     },
     "ciencuadras": {
       "activa": true,
-      "nota": "Sin paginación por HTML: se parte el rango de precio hasta que cada consulta quepa en 20. Cobertura parcial.",
+      "nota": "24/12: sin paginación útil; se parte por precio en toda la zona y, si un precio exacto pasa de 20 avisos, se repite barrio por barrio. max_minutos 0 = sin tope de tiempo.",
       "zonas": {
         "El Poblado": "medellin/el-poblado",
         "Envigado": "envigado",
@@ -468,7 +472,8 @@
         "apartaestudio": "apartaestudio",
         "casa": "casa"
       },
-      "precio_desde": 600000
+      "precio_desde": 600000,
+      "max_minutos": 0
     },
     "albertoalvarez": {
       "activa": true,
@@ -740,7 +745,7 @@
       "contacto": "Arrendamientos Envigado",
       "whatsapp": "573166333336",
       "telefono": "6044446868",
-      "max_fichas_por_corrida": 350,
+      "max_fichas_por_corrida": 5000,
       "refrescar_dias": 7
     },
     "wasi": {
@@ -774,8 +779,8 @@
           14
         ]
       },
-      "max_paginas": 20,
-      "max_fichas_por_corrida": 150
+      "max_paginas": 200,
+      "max_fichas_por_corrida": 5000
     },
     "simi": {
       "activa": true,
@@ -790,18 +795,6 @@
             "Envigado": "/inmuebles/Arriendo/clases_Apartamento_Casa/municipios_Envigado/precio_0_{precio_max}/",
             "Medellín": "/inmuebles/Arriendo/municipios_Medell%C3%ADn",
             "Itagüí": "/inmuebles/Arriendo/clases_Apartamento_Casa/municipios_Itag%C3%BC%C3%AD/precio_0_{precio_max}/"
-          }
-        },
-        "garantia": {
-          "nombre": "Garantía Inmobiliaria",
-          "base": "https://www.garantiainmobiliaria.com.co",
-          "nota": "Una clase y un municipio por consulta (combinarlos no funciona). 'Medellin' sin tilde. 16 por página; las páginas siguientes son …/2, …/3.",
-          "consultas": {
-            "Envigado apto": "/inmuebles/Arriendo/clases_Apartamento/municipios_Envigado/precio_0_{precio_max}/",
-            "Envigado casa": "/inmuebles/Arriendo/clases_Casa/municipios_Envigado/precio_0_{precio_max}/",
-            "Medellín apto": "/inmuebles/Arriendo/clases_Apartamento/municipios_Medellin/precio_0_{precio_max}/",
-            "Medellín casa": "/inmuebles/Arriendo/clases_Casa/municipios_Medellin/precio_0_{precio_max}/",
-            "Itagüí apto": "/inmuebles/Arriendo/clases_Apartamento/municipios_Itagui/precio_0_{precio_max}/"
           }
         },
         "colonia": {
@@ -826,8 +819,13 @@
         "belen"
       ],
       "nota_municipios": "Colonia (.com.co) pone 'Belen' como municipio.",
-      "max_paginas": 20,
-      "max_fichas_por_corrida": 120
+      "max_paginas": 200,
+      "max_fichas_por_corrida": 5000
+    },
+    "garantia": {
+      "activa": true,
+      "whatsapp": "573196197665",
+      "nota": "25/11: Garantía dejó SIMI (las URLs viejas dan 404). /propiedades/ trae todas las tarjetas en una página; se toman las de 'Alquiler'. Sin estrato ni admin en el listado."
     },
     "spa_domus": {
       "activa": true,
@@ -849,7 +847,7 @@
         "Envigado": 5266,
         "Itagüí": 5360
       },
-      "max_paginas": 30
+      "max_paginas": 200
     },
     "bemsa": {
       "activa": true,
@@ -864,8 +862,8 @@
         "casa": 2
       },
       "telefono": "6044445433",
-      "max_paginas": 20,
-      "max_fichas_por_corrida": 120
+      "max_paginas": 200,
+      "max_fichas_por_corrida": 5000
     },
     "duquegiraldo": {
       "activa": true,
@@ -880,8 +878,8 @@
         "casa": "Casa"
       },
       "whatsapp": "573104258077",
-      "max_paginas": 20,
-      "max_fichas_por_corrida": 120
+      "max_paginas": 200,
+      "max_fichas_por_corrida": 5000
     },
     "escala": {
       "activa": true,
@@ -897,8 +895,8 @@
         "casa": 1
       },
       "whatsapp": "573009122101",
-      "max_paginas": 20,
-      "max_fichas_por_corrida": 120
+      "max_paginas": 200,
+      "max_fichas_por_corrida": 5000
     },
     "puntopropiedad": {
       "activa": true,
@@ -912,10 +910,11 @@
         "San Diego": "medellin/centro",
         "Itagüí": "itagui"
       },
-      "area_min": 40,
-      "max_paginas": 25,
+      "area_min": 30,
+      "max_paginas": 100,
       "cortar_sin_parqueadero": true,
-      "nota_costo": "20/10 prueba con 4M: Envigado 1.668 y Suroriente 2.213 avisos (100+ páginas c/u), Suroccidente 86, Centro 772. Con 40 páginas por consulta fueron ~150 peticiones y 1.686 avisos, 1.321 caían por 'sin parqueadero confirmado' (el listado no trae ese dato). Por eso max_paginas 25 (cobertura parcial: el orden del portal no es por fecha) y se cortan antes los que no nombran parqueadero."
+      "nota_costo": "20/10 prueba con 4M: Envigado 1.668 y Suroriente 2.213 avisos (100+ páginas c/u), Suroccidente 86, Centro 772. Con 40 páginas por consulta fueron ~150 peticiones y 1.686 avisos, 1.321 caían por 'sin parqueadero confirmado' (el listado no trae ese dato). Por eso max_paginas 25 (cobertura parcial: el orden del portal no es por fecha) y se cortan antes los que no nombran parqueadero.",
+      "nota_2026_11_25": "25/11: max_paginas 100 (tope del portal) y area_min 30 (criterio vigente) para no dejar avisos por fuera."
     },
     "airbnb": {
       "activa": true,
@@ -923,11 +922,11 @@
       "nota": "30/10: mes de prueba en Airbnb para luego negociar arriendo directo. Búsqueda por mapa con la caja de zona partida en cuadros de cuadro_grados; precio mensual con descuento para `noches` desde `entrada` (vacío = 1.º del mes siguiente; fija para que el precio no salte a diario; 15/11 = la mudanza). Las fichas (parqueadero, anfitrión, m²) se leen solo de los que pasan los filtros y se guardan 30 días en data/cache_airbnb.json. Coordenadas aproximadas (Airbnb las corre unos cientos de metros). Estrellas aparte de los arriendos.",
       "precio_max": 4000000,
       "noches": 30,
-      "entrada": "2026-11-15",
+      "entrada": "2027-01-25",
       "min_habitaciones": 1,
       "cuadro_grados": 0.03,
-      "max_paginas": 15,
-      "max_fichas": 150
+      "max_paginas": 200,
+      "max_fichas": 5000
     },
     "descartadas": {
       "mercadolibre": "Muro anti-bots (account-verification) y API con OAuth. Re-probado 28/10: igual (403).",
@@ -937,7 +936,9 @@
     }
   },
   "reporte": {
-    "abrir_al_terminar": "si_hay_nuevos"
+    "abrir_al_terminar": "si_hay_nuevos",
+    "retener_dias": 30,
+    "nota_retener": "25/11: avisos sin aparecer hace más de retener_dias (y sin marca) se borran de vistos.json en cada corrida."
   },
   "mapa": {
     "nota": "Basemaps de CARTO. La clave va en config.local.json (ignorado por git); sin clave igual funciona.",

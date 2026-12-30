@@ -268,9 +268,14 @@ main{max-width:1280px;margin:0 auto;padding:16px;display:grid;grid-template-colu
       <option value="ab">Airbnb vs. arriendo (precio)</option>
     </select></label>
     <label><input type="checkbox" id="puntos" checked> Mostrar avisos</label>
+    <span class="dibujo"><button class="btn" id="dibujar" type="button">✏️ Dibujar zona</button>
+      <button class="btn" id="cancelarDibujo" type="button" hidden>Cancelar</button>
+      <button class="btn" id="borrarZonas" type="button" hidden>Borrar zonas</button>
+      <label id="lPoli" hidden><input type="checkbox" id="cPoli" checked> Solo dentro de las zonas</label>
+      <small id="dibujoAyuda"></small></span>
     <div class="leyenda" id="leyenda"></div>
   </div>
-  <div id="mapa"></div><p class="mapnote">Círculos: 1,2 km y 5 km alrededor de la referencia. Dorado = favorito, verde = zona vigilada. Muestra los avisos de los filtros actuales. El mapa de calor junta los avisos en celdas de ~500 m y pinta la mediana de cada celda (mínimo 2 avisos); pasa el mouse por una celda para ver el detalle.</p></section>
+  <div id="mapa"></div><p class="mapnote">Círculos: 1,2 km y 5 km alrededor de la referencia. Dorado = favorito, verde = zona vigilada. Muestra los avisos de los filtros actuales. "Dibujar zona": clic en el mapa para cada esquina y doble clic (o "Terminar") para cerrarla; puedes dibujar varias y el filtro aplica también a tarjetas y comparador. Clic en una zona para borrarla sola. Se guardan en este navegador. El mapa de calor junta los avisos en celdas de ~500 m y pinta la mediana de cada celda (mínimo 2 avisos); pasa el mouse por una celda para ver el detalle.</p></section>
 <section id="comp" class="vista" hidden></section>
 <section class="segtools"><button class="btn" id="exportar">Exportar seguimiento</button>
   <label class="btn">Importar seguimiento<input type="file" id="importar" accept="application/json" hidden></label>
@@ -461,7 +466,7 @@ function render() {
     && (visto === '' || diasDesde(d.primer_visto) <= +visto + 1)
     && RNG.every(r => enRango(d, r.k))
     && (!val('#sHabs') || (d.habs || 0) >= +val('#sHabs')) && (!val('#sBanos') || (d.banos || 0) >= +val('#sBanos'))
-    && (!val('#sEstMin') || (d.estrato || 0) >= +val('#sEstMin')) && (!val('#sEstMax') || (d.estrato || 99) <= +val('#sEstMax'))
+    && (!val('#sEstMin') || (d.estrato ? d.estrato >= +val('#sEstMin') : true)) && (!val('#sEstMax') || (d.estrato || 99) <= +val('#sEstMax'))
     && (fParq === true || fParq(d)) && (fMasc === true || fMasc(d))
     && (!val('#sAmob') || (val('#sAmob') === 'si') === d.features.includes('amoblado (negociable)'))
     && (!val('#sUnidad') || (val('#sUnidad') === 'si') === d.features.includes('unidad cerrada'))
@@ -474,6 +479,7 @@ function render() {
     && (!val('#sFoto') || (val('#sFoto') === 'si') === !!d.img)
     && (!$('#cVia').checked || !d.features.includes('sobre vía principal'))
     && feats.every(f => d.features.includes(f))
+    && filtroZonas(d)
     && (!q || [d.barrio, d.zona, d.titulo, d.direccion, d.contacto, d.resumen].join(' ').toLowerCase().includes(q)));
   const pm2 = d => d.area ? d.total / d.area : 1e12;
   const sorters = {
@@ -492,8 +498,9 @@ function render() {
   };
   xs.sort(sorters[val('#orden')] || sorters.puntaje);
   const activos = CAMPOS().filter((i, n) => i.id !== 'orden' && (i.type === 'checkbox' ? i.checked : i.value) !== DEFAULTS[n]).length;
-  $('#nAct').textContent = activos ? `(${activos})` : '';
-  $('#count').textContent = `${xs.length} de ${DATOS.length}`;
+  const zAct = ZONAS.length && $('#cPoli').checked;
+  $('#nAct').textContent = activos + (zAct ? 1 : 0) ? `(${activos + (zAct ? 1 : 0)})` : '';
+  $('#count').textContent = `${xs.length} de ${DATOS.length}` + (zAct ? ` · dentro de ${ZONAS.length} zona${ZONAS.length > 1 ? 's' : ''} dibujada${ZONAS.length > 1 ? 's' : ''}` : '');
   ULTIMOS = xs;
   $('#nFav').textContent = DATOS.filter(esFav).length || '';
   if (VISTA === 'tarjetas') { MOSTRAR = PAG; pintarTarjetas(); }
@@ -612,6 +619,69 @@ function cambiarVista(v) {
 }
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => cambiarVista(t.dataset.vista)));
 
+// ---- zonas dibujadas a mano (polígonos en lat/lon). Solo comodidad del navegador: si el storage falla, no hay zonas.
+const ZLS = 'arriendos-zonas-v1';
+let ZONAS = [], ZCAPA = null, DIB = null;
+try { ZONAS = (JSON.parse(localStorage.getItem(ZLS) || '[]') || []).filter(z => Array.isArray(z) && z.length >= 3); } catch (e) { ZONAS = []; }
+const guardarZonas = () => { try { localStorage.setItem(ZLS, JSON.stringify(ZONAS)); } catch (e) {} };
+function dentro(p, poly) {  // ray casting: y = lat, x = lon
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [yi, xi] = poly[i], [yj, xj] = poly[j];
+    if ((yi > p[0]) !== (yj > p[0]) && p[1] < (xj - xi) * (p[0] - yi) / (yj - yi) + xi) c = !c;
+  }
+  return c;
+}
+function filtroZonas(d) {
+  if (!ZONAS.length || !$('#cPoli').checked) return true;
+  const p = d.lat && d.lon ? [d.lat, d.lon] : d.punto;
+  return !!p && ZONAS.some(z => dentro(p, z));
+}
+function ctlZonas() {
+  $('#borrarZonas').hidden = !ZONAS.length || !!DIB; $('#lPoli').hidden = !ZONAS.length;
+  $('#cancelarDibujo').hidden = !DIB;
+  $('#dibujar').textContent = DIB ? (DIB.pts.length >= 3 ? '✔ Terminar zona' : '✏️ Dibujando…') : '✏️ Dibujar zona';
+  $('#dibujoAyuda').textContent = DIB ? `Clic para cada esquina (${DIB.pts.length}); doble clic o "Terminar" para cerrar; Esc cancela.` : '';
+}
+function pintarZonas() {
+  if (!MAPA) return;
+  if (!ZCAPA) ZCAPA = L.layerGroup().addTo(MAPA);
+  ZCAPA.clearLayers();
+  ZONAS.forEach((z, i) => L.polygon(z, { color: '#7c3aed', weight: 2, fillOpacity: .08, dashArray: '6 4' }).addTo(ZCAPA)
+    .bindPopup(`Zona ${i + 1} · ${DATOS.filter(d => { const p = d.lat && d.lon ? [d.lat, d.lon] : d.punto; return p && dentro(p, z); }).length} avisos en total<br><button class="btn borrarZona" data-i="${i}">Borrar esta zona</button>`));
+  if (DIB && DIB.pts.length) L.polyline(DIB.pts, { color: '#7c3aed', weight: 2 }).addTo(ZCAPA);
+  ctlZonas();
+}
+function terminarDibujo(cancelar) {
+  if (!DIB) return;
+  MAPA.off('click', DIB.click); MAPA.off('dblclick', DIB.dbl);
+  MAPA.doubleClickZoom.enable(); $('#mapa').style.cursor = '';
+  const pts = DIB.pts; DIB = null;
+  if (!cancelar && pts.length >= 3) { ZONAS.push(pts.map(p => [+p[0].toFixed(6), +p[1].toFixed(6)])); guardarZonas(); $('#cPoli').checked = true; }
+  render();
+}
+$('#dibujar').addEventListener('click', () => {
+  if (!MAPA) return;
+  if (DIB) { if (DIB.pts.length >= 3) terminarDibujo(); return; }
+  DIB = { pts: [] };
+  DIB.click = e => {
+    const q = [e.latlng.lat, e.latlng.lng], u = DIB.pts[DIB.pts.length - 1];
+    if (u && Math.abs(u[0] - q[0]) < 1e-5 && Math.abs(u[1] - q[1]) < 1e-5) return;  // el doble clic manda dos clics
+    DIB.pts.push(q); pintarZonas();
+  };
+  DIB.dbl = () => terminarDibujo();
+  MAPA.doubleClickZoom.disable(); MAPA.on('click', DIB.click); MAPA.on('dblclick', DIB.dbl);
+  $('#mapa').style.cursor = 'crosshair'; pintarZonas();
+});
+$('#cancelarDibujo').addEventListener('click', () => terminarDibujo(true));
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && DIB) terminarDibujo(true); });
+$('#borrarZonas').addEventListener('click', () => { ZONAS = []; guardarZonas(); render(); });
+$('#cPoli').addEventListener('change', render);
+document.addEventListener('click', e => {
+  const b = e.target.closest('.borrarZona'); if (!b) return;
+  ZONAS.splice(+b.dataset.i, 1); guardarZonas(); MAPA.closePopup(); render();
+});
+
 function pintarMapa(xs) {
   if (!window.L) { $('#mapa').innerHTML = '<div class="empty">No cargó el mapa (¿sin internet?).</div>'; return; }
   if (!MAPA) {
@@ -626,6 +696,7 @@ function pintarMapa(xs) {
     L.marker([REF.lat, REF.lon], { title: REF.nombre }).addTo(MAPA).bindPopup(`<b>${esc(REF.nombre)}</b>`);
   }
   setTimeout(() => MAPA.invalidateSize(), 50);
+  pintarZonas();
   if (CAPA) CAPA.remove();
   CAPA = L.layerGroup().addTo(MAPA);
   pintarCalor(xs);

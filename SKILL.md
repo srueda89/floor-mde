@@ -9,7 +9,7 @@ Todo vive en la carpeta de este `SKILL.md` (en adelante, **la carpeta**). Solo n
 
 | Archivo | Para qué |
 |---|---|
-| `arriendos.py` | Scraper, filtros, puntaje, rutas y reporte. `python -I arriendos.py [--abrir] [--solo FUENTE] [--sin-guardar] [--regenerar] [--log ARCHIVO]` |
+| `arriendos.py` | Scraper, filtros, puntaje, rutas y reporte. `python -I arriendos.py [--abrir] [--solo FUENTE] [--sin FUENTE,…] [--reanudar] [--sin-guardar] [--regenerar] [--log ARCHIVO]`. Corridas largas: lanzarlas con `Start-Process pythonw … -WindowStyle Hidden` (fuera de la sesión, ver ESTADO.md 26/11); si se cortan, `--reanudar` |
 | `config.json` | Límites duros (`criterios`), zona, preferencias y pesos, mensaje de contacto, fuentes y mapa |
 | `config.local.json` | (ignorado por git) valores personales que se mezclan sobre `config.json`, p. ej. `mapa.clave` de CARTO. Plantilla: `config.local.example.json` |
 | `data/ultimo.json` | Resultado de la última corrida (meta, nuevos, bajas, vigentes). **Leer esto** para responder, no el HTML |

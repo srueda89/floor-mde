@@ -270,8 +270,10 @@ def puntaje_modelo(f, cfg, ref):
         s += w["por_estrella_ncap"] * f["estrellas_ncap"]
     if f.get("tipo") == "BEV":
         s += w["electrico"]
-    elif f.get("tipo") in ("HEV", "MHEV"):
+    elif f.get("tipo") in ("HEV", "MHEV", "PHEV", "REEV"):
         s += w["hibrido"]
+    elif f.get("tipo") == "GAS":
+        s += w.get("gasolina", 0)
     return round(s, 1), porque
 
 
@@ -331,7 +333,42 @@ def escribir(d, cfg):
     e = lambda s: html.escape(str(s if s is not None else ""))
     ref = cfg["mi_carro"]
     fichas = sorted(d["fichas"], key=lambda f: -f["puntaje_modelo"])
-    cols = [("Precio desde", lambda f: fmt(precio_lista(f))), ("Tipo", lambda f: f.get("tipo")),
+    # precio de usado por modelo: avisos vigentes de CarroYa/concesionarios (los mismos de la sección de usados)
+    por_modelo = {}
+    for r in d["avisos"]:
+        por_modelo.setdefault(r["modelo"], []).append(r)
+
+    def usado(f):
+        xs = [r for r in por_modelo.get(f["modelo"], []) if r.get("precio")]
+        if not xs:
+            return None
+        ps = sorted(r["precio"] for r in xs)
+        anios = sorted(r["anio"] for r in xs if r.get("anio"))
+        return {"n": len(ps), "mediana": int(statistics.median(ps)), "min": ps[0], "max": ps[-1],
+                "anios": f"{anios[0]}–{anios[-1]}" if anios and anios[0] != anios[-1] else (str(anios[0]) if anios else "")}
+
+    def usado_txt(f):
+        u = usado(f)
+        if not u:
+            return "sin avisos"
+        rango = f" ({fmt(u['min'])}–{fmt(u['max'])})" if u["n"] > 1 else ""
+        return f"{fmt(u['mediana'])}{rango} · {u['n']} aviso{'s' if u['n'] > 1 else ''}{' · ' + u['anios'] if u['anios'] else ''}"
+
+    def ahorro_txt(f):
+        u, p = usado(f), precio_lista(f)
+        return f"{round((u['mediana'] - p) / p * 100):+d}% vs nuevo" if u and p else ""
+
+    def foto(f, clase="mini"):
+        src = f.get("foto")
+        if not src:  # sin foto de referencia: la del aviso de usado más reciente
+            xs = sorted((r for r in por_modelo.get(f["modelo"], []) if r.get("img")), key=lambda r: -(r.get("anio") or 0))
+            src = xs[0]["img"] if xs else None
+        if not src:
+            return ""
+        return (f'<img class="{clase}" src="{e(src)}" loading="lazy" referrerpolicy="no-referrer" '
+                f'alt="{e(f["modelo"])}" title="{e(f.get("foto_fuente") or "Foto de un aviso de usado")}" onerror="this.remove()">')
+
+    cols = [("Nuevo desde", lambda f: fmt(precio_lista(f))), ("Usado (mediana)", usado_txt), ("Tipo", lambda f: f.get("tipo")),
             ("Autonomía", lambda f: f.get("autonomia_txt") or "—"),
             ("Consumo", lambda f: f.get("consumo") or "—"), ("Potencia", lambda f: f"{f['potencia_hp']} hp" if f.get("potencia_hp") else "—"),
             ("Largo", lambda f: f"{f['largo_mm']:,} mm".replace(",", ".") if f.get("largo_mm") else "—"),
@@ -347,7 +384,7 @@ def escribir(d, cfg):
     tipo_de = {f["modelo"]: f.get("tipo") or "" for f in fichas}
     attrs_modelo = lambda f: f'data-tipo="{e(f.get("tipo") or "")}" data-p="{precio_lista(f) or 0}"'
     filas = "".join(
-        f'<tr {attrs_modelo(f)}><td><b>{e(f["modelo"])}</b>{"<br><small>" + e(f["notas"]) + "</small>" if f.get("notas") else ""}'
+        f'<tr {attrs_modelo(f)}><td>{foto(f)}<b>{e(f["modelo"])}</b>{"<br><small>" + e(f["notas"]) + "</small>" if f.get("notas") else ""}'
         f'{"<br><small class=warn>No se vende nuevo en Colombia</small>" if f.get("vendido_nuevo_co") is False else ""}</td>'
         f'<td>{f["puntaje_modelo"]}</td>' + "".join(f"<td>{e(fn(f))}</td>" for _, fn in cols) + "</tr>" for f in fichas)
 
@@ -365,7 +402,9 @@ def escribir(d, cfg):
         return "".join(out) or "<p class=muted>Sin contacto verificado en Medellín: usa la web de la marca.</p>"
 
     tarjetas_modelo = "".join(
-        f'<article {attrs_modelo(f)}><h3>{e(f["modelo"])} <small>{e(f.get("tipo") or "")} · puntaje {f["puntaje_modelo"]}</small></h3>'
+        f'<article {attrs_modelo(f)}>{foto(f, "grande")}<h3>{e(f["modelo"])} <small>{e(f.get("tipo") or "")} · puntaje {f["puntaje_modelo"]}</small></h3>'
+        f'<div class="precios"><div><span>Nuevo desde</span><b>{fmt(precio_lista(f))}</b></div>'
+        f'<div><span>Usado (mediana)</span><b>{usado_txt(f).split(" (")[0].split(" · ")[0]}</b><small>{e(" · ".join(x for x in [usado_txt(f).split(" · ", 1)[1] if " · " in usado_txt(f) else "", ahorro_txt(f)] if x))}</small></div></div>'
         f'<ul class="vs">{versiones(f)}</ul>{"<p class=muted>" + " · ".join(e(x) for x in f["porque"]) + "</p>" if f.get("porque") else ""}'
         f'{contactos(f)}<details><summary>Mensaje</summary><pre>{e(mensaje(cfg, f["modelo"]))}</pre></details>'
         f'{"<a class=ver href=" + chr(34) + e(f["web"]) + chr(34) + " target=_blank rel=noopener>Web de la marca</a>" if f.get("web") else ""}</article>'
@@ -395,7 +434,7 @@ def escribir(d, cfg):
     usados = sorted(d["avisos"], key=lambda r: -r["puntaje"])
     opciones = "".join(f'<option>{e(f["modelo"])}</option>' for f in fichas)
     op = lambda vals: "".join(f"<option>{e(v)}</option>" for v in vals)
-    TIPOS = '<option value="">Todos</option><option value="BEV">Eléctrico</option><option value="HEV">Híbrido</option><option value="MHEV">Híbrido ligero</option>'
+    TIPOS = '<option value="">Todos</option><option value="BEV">Eléctrico</option><option value="HEV">Híbrido</option><option value="MHEV">Híbrido ligero</option><option value="PHEV">Híbrido enchufable</option><option value="REEV">Eléctrico de autonomía extendida</option><option value="GAS">Gasolina</option>'
     ciudades = op(sorted({r["ciudad"] for r in usados if r["ciudad"]}))
     cajas = op(sorted({r["caja"] for r in usados if r["caja"]}))
     anios = op(sorted({r["anio"] for r in usados if r["anio"]}, reverse=True))
@@ -426,7 +465,7 @@ th{{position:sticky;top:0;background:var(--chip)}} tr.ref td{{background:var(--c
 .grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}}
 article{{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;padding:0}}
 #modelos article{{padding:12px;gap:6px}} h3{{margin:0;font-size:16px}} h3 small{{color:var(--muted);font-weight:400}}
-.vs{{margin:0;padding-left:18px;font-size:13px}} .cn{{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}}
+.vs{{margin:0;padding-left:18px;font-size:13px}} img.mini{{width:96px;height:64px;object-fit:cover;border-radius:6px;display:block;margin-bottom:4px;background:var(--line)}} img.grande{{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;display:block;background:var(--line)}} .precios{{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}} .precios div{{display:flex;flex-direction:column;gap:1px;padding:6px 8px;border:1px solid var(--line);border-radius:8px}} .precios span{{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}} .precios b{{font-size:16px}} .precios small{{font-size:11px;color:var(--muted)}} .cn{{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}}
 .foto{{position:relative;display:block;aspect-ratio:16/10;background:var(--chip)}} .foto img{{width:100%;height:100%;object-fit:cover;display:block}}
 .nv{{position:absolute;top:8px;right:8px;background:var(--new);color:#fff;font-size:12px;border-radius:8px;padding:2px 8px}}
 .cu{{padding:12px;display:flex;flex-direction:column;gap:6px;flex:1}} .pr b{{font-size:20px}} .pr span{{color:var(--muted);font-size:12px}} .baja{{color:var(--ok)!important}}

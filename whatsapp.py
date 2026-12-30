@@ -186,7 +186,13 @@ def main():
         print("No hay avisos nuevos para escribir. Marca favoritos en el reporte, sube --top o usa --repetir.")
         return 1
 
-    k = ultimo["meta"].get("contacto", {})
+    # el mensaje sale de config.json (si se cambia la fecha o el texto, no hay que esperar otra corrida)
+    try:
+        with open(os.path.join(AQUI, "config.json"), encoding="utf-8") as f:
+            k = json.load(f).get("contacto") or {}
+    except (OSError, ValueError):
+        k = {}
+    k = k or ultimo["meta"].get("contacto", {})
     por_numero = {}
     for d in elegidos:
         por_numero.setdefault(wa_num(d["whatsapp"]), []).append(d)
