@@ -1,6 +1,6 @@
 # floor-mde
 
-Buscador personal de arriendos en Medellín. Cada mañana junta los avisos de varios portales e inmobiliarias, descarta lo que no sirve, ordena el resto según qué tan bien encaja y arma un reporte HTML con mapa, comparador y botón de WhatsApp para pedir cotización.
+Buscador personal de arriendos en Medellín. Cada vez que se corre junta los avisos de varios portales e inmobiliarias, descarta lo que no sirve, ordena el resto según qué tan bien encaja y arma un reporte HTML con mapa, comparador y botón de WhatsApp para pedir cotización.
 
 Hecho con Python estándar (sin dependencias) y una página HTML estática. Funciona igual en Windows, macOS y Linux con Python 3.10+.
 
@@ -17,6 +17,33 @@ cp config.local.example.json config.local.json   # opcional: clave de CARTO para
 
 También se puede clonar en cualquier carpeta y usar sin Claude. Después, ajustar `config.json` (punto de referencia, tope, zona) y correr.
 
+## Usarlo en otro PC
+
+1. **Requisitos:** Python 3.10+ (`python --version`), Git y acceso al repo privado (`gh auth login`). Node es opcional: solo revisa la sintaxis del artefacto.
+2. **Clonar.** En Windows (PowerShell):
+   ```powershell
+   gh repo clone srueda89/floor-mde "$HOME\.claude\skills\floor-mde"
+   cd "$HOME\.claude\skills\floor-mde"
+   ```
+   En macOS / Linux: `gh repo clone srueda89/floor-mde ~/.claude/skills/floor-mde`. Si lo último no está en `main`, cambiar a la rama `reporte/AAAA-MM-DD` más reciente (`git branch -r`).
+3. **Clave del mapa (opcional):** copiar `config.local.example.json` a `config.local.json` y poner la clave de CARTO. Sin clave el mapa igual funciona.
+4. **Traer lo personal del PC anterior.** `data/` no va al repo, salvo `data/ultimo.json`. Copiar a mano (USB o nube privada) dentro de `data/`:
+
+   | Archivo | Tamaño aprox. | Si no se copia |
+   |---|---|---|
+   | `marcas.json` | 11 KB | Se pierden favoritos, descartes y notas |
+   | `whatsapp_validado.json`, `whatsapp_listos.json` | 12 KB | Se repiten validaciones y chats ya preparados |
+   | `validacion.json` | 1 MB | Se vuelve a revisar todo en vivo |
+   | `vistos.json` | 70 MB | Todo sale como "nuevo" y se pierde el historial de precios |
+   | `cache_*.json` y demás cachés | varía | La primera corrida tarda más |
+
+   Lo marcado en el navegador se mueve con **Exportar / Importar seguimiento** en el reporte.
+5. **Probar** sin tocar nada: `python -I arriendos.py --solo garantia --sin-guardar`.
+6. **Ver lo último sin descargar:** abrir `reportes/ultimo.html` o `reportes/tops.html`, que vienen en el repo.
+7. **Con Claude Code:** abrir una sesión nueva y pedir "revisa los arriendos"; la skill `floor-mde` se carga sola.
+
+No correrlo en dos PC a la vez: cada uno lleva su propio `vistos.json` y no se sincronizan.
+
 ## Qué hace
 
 - **Junta avisos** de portales (fincaraiz, metrocuadrado, ciencuadras, espaciourbano, houm, puntopropiedad), de la web propia de unas 20 inmobiliarias (Alberto Álvarez, Santa Fe, Prointegral, Escala, Ábaco, Uribienes…) y de **Airbnb** como mes de prueba.
@@ -26,6 +53,7 @@ También se puede clonar en cualquier carpeta y usar sin Claude. Después, ajust
 - **Completa datos** que el listado no trae: administración, estrato y WhatsApp desde la ficha de cada aviso (una sola vez por aviso).
 - **Une duplicados**: el mismo inmueble publicado en varios portales sale una vez, con enlaces a los demás.
 - **Puntúa y da estrellas** (1 a 5) según preferencias con pesos ajustables: precio ideal, área, cercanía, zona, conjunto cerrado, ascensor, piso alto, nevera y lavadora, etc.
+- **Prioridad actual**: primero cercanía (resta 0,5 por minuto en carro), luego estrato 4+ (solo ordena; el 3 no se descarta). Entrada desde el 25/01/2027 (`contacto.mudanza`).
 - **Avisa lo nuevo** desde la corrida anterior y lo que bajó de precio.
 
 ## El reporte
@@ -75,6 +103,9 @@ Requisitos: Python 3.10+, Chrome con la sesión de WhatsApp Web iniciada (QR una
 
 ```bash
 python -I arriendos.py --abrir                    # corrida completa; abre el reporte si hay novedades
+python -I arriendos.py --breve --paralelo         # corrida corta: sin ciencuadras ni metrocuadrado, menos páginas y fichas
+python -I arriendos.py --sin ciencuadras          # saltar fuentes y conservar sus avisos de la corrida anterior
+python -I arriendos.py --reanudar                 # seguir una corrida de hoy que se cortó
 python -I arriendos.py --log data/tarea.log       # igual, con la salida a un archivo (para tareas programadas)
 python -I arriendos.py --solo fincaraiz --sin-guardar   # probar una fuente sin tocar el estado
 python -I arriendos.py --regenerar --abrir        # rearmar el reporte con la config actual, sin descargar nada
@@ -85,9 +116,28 @@ python -I auditar.py --todos [--ids lista.json]   # validar en vivo todos los vi
 python -I validar_ubicacion.py                    # avisos cuyo barrio no cuadra con el pin del mapa
 ```
 
-Con la zona amplia y el tope de $5M, una corrida completa lee unos 23.000 avisos y tarda unas 4 horas: cada sitio recibe una petición a la vez, con pausa. La primera corrida en un equipo nuevo tarda más porque lee fichas y calcula rutas. Las siguientes reutilizan lo ya leído.
+Con la zona amplia y el tope de $5M, una corrida completa lee unos 23.000 avisos y tarda unas 4 horas: cada sitio recibe una petición a la vez, con pausa. La primera corrida en un equipo nuevo tarda más porque lee fichas y calcula rutas. Las siguientes reutilizan lo ya leído. `--paralelo` lee varias fuentes a la vez (cada sitio sigue recibiendo una petición a la vez).
 
-### Corrida diaria
+Después de cada corrida, para dejar todo al día:
+
+```bash
+python -I tops.py                                    # tops y data/tops_ids.json
+python -I auditar.py --todos --ids data/tops_ids.json  # revisar los tops en vivo
+python -I arriendos.py --regenerar && python -I tops.py # marcar caídos y dudosos
+python -I artefacto/actualizar.py                    # datos de la página publicada (publicar es aparte)
+```
+
+En Windows, las corridas largas van fuera de la sesión de Claude, para que no se corten:
+
+```powershell
+$env:PYTHONIOENCODING = "utf-8"
+Start-Process pythonw -ArgumentList "-I","arriendos.py","--paralelo","--log","data\corrida.log" -WindowStyle Hidden
+Get-Content data\corrida.log -Tail 5   # avance
+```
+
+### Corrida diaria (opcional)
+
+Hoy no hay ninguna tarea programada: se corre a mano.
 
 `python` puede ser `python3` según el equipo. `--log` deja la salida en un archivo, así que no hace falta ningún script del sistema.
 
@@ -133,15 +183,15 @@ plantilla_reporte.html   plantilla del reporte (filtros, mapa, comparador, segui
 tops.py                  arma reportes/tops.html: los mejores por zona, con filtros, mapa y WhatsApp
 plantilla_tops.html      plantilla de la página de tops
 barrios_perfil.json      perfil por zona (ambiente, "ojo", acceso, minutos extra en hora pico); se edita a mano
-carros.py / carros.json  aparte: comparador de carros → reportes/carros.html
 whatsapp.py              arma reportes/whatsapp.html: un chat por número, mensaje de cotización ya escrito
 auditar.py               auditoría de datos y muestra en vivo contra el aviso publicado
 validar_ubicacion.py     barrio vs. coordenadas (OpenStreetMap)
 config.json              criterios, preferencias, contacto y fuentes
+artefacto/               página publicada: fuente, datos, miniaturas y validación (dist/ ignorado)
 SKILL.md                 instrucciones para usarlo como skill de Claude Code
 config.local.example.json  plantilla de valores personales (config.local.json, ignorado)
 ESTADO.md                bitácora: qué se hizo, decisiones y pendientes
-data/                    (ignorado) estado, favoritos, cachés de fichas, rutas y geocodificación
+data/                    (ignorado, salvo ultimo.json) estado, favoritos, cachés de fichas, rutas y geocodificación
 reportes/                (ignorado) reportes HTML y CSV; ultimo.html y tops.html se suben con git add -f
 ```
 

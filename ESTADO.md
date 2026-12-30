@@ -1,14 +1,14 @@
 # Estado del proyecto (bitácora)
 
-Busca cada mañana arriendos en El Poblado, Envigado, Guayabal y San Diego. Límites duros: hasta $3M con admin, desde 40 m², sin amoblar, doble ambiente (no apartaestudio/loft), parqueadero confirmado, ≤ 15 min en carro a CC Oviedo y sin Sabaneta/Itagüí/La Estrella.
-Todo lo demás ordena por puntaje (`config.json` → `preferencias`, pesos ajustables): ideal ≤ $2.2M, ≥ 50 m², cerca de CC Oviedo, San Diego, unidad cerrada, nevera/lavadora, parqueadero, mascotas, tranquilo, remodelado, contrato desde 3 meses.
+Busca arriendos en Medellín y alrededores (zonas y límites actuales en `config.json`): hasta $5M con admin, desde 30 m², ≤ 30 min en carro a CC Oviedo, estrato 3+. Prioridad: cercanía y luego estrato 4+. Entrada desde el 25/01/2027.
+Lo demás ordena por puntaje (`config.json` → `preferencias`, pesos ajustables).
 Muestra lo nuevo desde la corrida anterior y lo que bajó de precio. Cada aviso trae WhatsApp/Llamar cuando el portal da el número y "Copiar mensaje" con las preguntas que faltan (`config.json` → `contacto`).
 
 - Correr a mano: `python -I arriendos.py --abrir` (o `--solo fincaraiz --sin-guardar` para probar sin tocar el estado)
-- Tarea programada de Windows: **Arriendos MDE**, todos los días 7:00 → `pythonw -I arriendos.py --abrir --log data/tarea.log` (sin ventana, despierta el PC; desde el 22/10, sin .cmd ni .vbs). Del 17 al 19/10 falló porque se cerraba la consola.
+- Sin tarea programada (se borró el 04/11): se corre a mano.
 - Reporte: `reportes/ultimo.html` (filtros por zona, tipo, solo nuevos, piscina…) y `reportes/ultimo.csv`
 - Criterios y fuentes: `config.json`. Favoritos, descartes y notas: `data/marcas.json`
-- Guía de uso con Claude: skill `arriendos-mde` (`~/.claude/skills/arriendos-mde/SKILL.md`)
+- Guía de uso con Claude: skill `floor-mde` (`SKILL.md`). En otro PC: `README.md` → "Usarlo en otro PC".
 
 ## Corridas largas sin cortes (26/11/2026)
 

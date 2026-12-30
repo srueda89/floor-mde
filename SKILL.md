@@ -9,7 +9,7 @@ Todo vive en la carpeta de este `SKILL.md` (en adelante, **la carpeta**). Solo n
 
 | Archivo | Para qué |
 |---|---|
-| `arriendos.py` | Scraper, filtros, puntaje, rutas y reporte. `python -I arriendos.py [--abrir] [--solo FUENTE] [--sin FUENTE,…] [--reanudar] [--sin-guardar] [--regenerar] [--log ARCHIVO]`. Corridas largas: lanzarlas con `Start-Process pythonw … -WindowStyle Hidden` (fuera de la sesión, ver ESTADO.md 26/11); si se cortan, `--reanudar` |
+| `arriendos.py` | Scraper, filtros, puntaje, rutas y reporte. `python -I arriendos.py [--abrir] [--breve] [--solo FUENTE] [--sin FUENTE,…] [--paralelo] [--reanudar] [--sin-guardar] [--regenerar] [--log ARCHIVO]`. `--breve` = corrida corta: salta ciencuadras y metrocuadrado (conserva sus avisos) y lee menos páginas y fichas. Corridas largas: lanzarlas con `Start-Process pythonw … -WindowStyle Hidden` (fuera de la sesión, ver ESTADO.md 26/11); si se cortan, `--reanudar` |
 | `config.json` | Límites duros (`criterios`), zona, preferencias y pesos, mensaje de contacto, fuentes y mapa |
 | `config.local.json` | (ignorado por git) valores personales que se mezclan sobre `config.json`, p. ej. `mapa.clave` de CARTO. Plantilla: `config.local.example.json` |
 | `data/ultimo.json` | Resultado de la última corrida (meta, nuevos, bajas, vigentes). **Leer esto** para responder, no el HTML |
@@ -22,7 +22,7 @@ Todo vive en la carpeta de este `SKILL.md` (en adelante, **la carpeta**). Solo n
 | `validar_ubicacion.py` | Avisos cuyo barrio no cuadra con el pin del mapa |
 | `barrios_perfil.json` | Perfil por zona y sector (función, ambiente, "ojo", acceso y minutos extra en hora pico). Conocimiento general, no medido: se edita a mano |
 | Fuente `airbnb` | Mes de prueba en Airbnb para después negociar arriendo directo (`config.json` → `fuentes.airbnb`, `criterios.parqueadero_opcional`, `contacto.airbnb`). Precio mensual todo incluido y estrellas aparte; atajo "Airbnb (prueba)" en el reporte. Fichas en `data/cache_airbnb.json` |
-| `carros.py` / `carros.json` | Aparte, interno: comparador de carros (fichas y precios de lista investigados a mano en `carros.json`, usados y nuevos de CarroYa, retoma del carro propio) → `reportes/carros.html`. `python -I carros.py [--abrir] [--regenerar]` |
+| `artefacto/` | Página publicada con los avisos: `arriendos.html` (fuente), `build_data.py`, `thumbs.py` y `actualizar.py` (arma y valida `dist/`). Publicar solo si la persona lo pide; flujo en `artefacto/README.md` |
 | `ESTADO.md` | Bitácora: decisiones, hallazgos y pendientes. Leerla antes de cambios grandes y anotar ahí lo nuevo |
 
 ## Primera vez
@@ -30,7 +30,8 @@ Todo vive en la carpeta de este `SKILL.md` (en adelante, **la carpeta**). Solo n
 1. Revisar `config.json` con la persona: `preferencias.referencia` (punto al que mide los minutos), `criterios` (tope con admin, área mínima, `max_min_carro`, municipios excluidos), `zona` y `contacto.mudanza`.
 2. Si tiene clave de CARTO, copiar `config.local.example.json` a `config.local.json` y ponerla ahí. Sin clave el mapa igual funciona.
 3. Correr `python -I arriendos.py --abrir` en segundo plano. La primera corrida tarda 20–40 min (lee fichas y calcula rutas); las siguientes reutilizan lo ya leído.
-4. Si quiere la corrida diaria, ver "Programar" abajo.
+4. En un PC nuevo, seguir "Usarlo en otro PC" del `README.md` (qué archivos de `data/` copiar).
+5. No programar corridas automáticas salvo que la persona lo pida (ver "Programar").
 
 ## Flujos
 
@@ -59,7 +60,7 @@ Todo vive en la carpeta de este `SKILL.md` (en adelante, **la carpeta**). Solo n
 
 **Revisar calidad**: `python -I auditar.py` y `python -I validar_ubicacion.py`. Si una inmobiliaria publica avisos viejos en un portal y tiene web propia que ya es fuente, agregarla en `criterios.anunciantes_solo_web_propia`.
 
-## Programar la corrida diaria
+## Programar la corrida diaria (opcional; hoy no hay ninguna)
 
 `--log ARCHIVO` manda la salida a un archivo, así sirve cualquier programador sin scripts del sistema.
 
