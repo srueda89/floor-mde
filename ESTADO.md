@@ -10,6 +10,19 @@ Muestra lo nuevo desde la corrida anterior y lo que bajó de precio. Cada aviso 
 - Criterios y fuentes: `config.json`. Favoritos, descartes y notas: `data/marcas.json`
 - Guía de uso con Claude: skill `floor-mde` (`SKILL.md`). En otro PC: `README.md` → "Usarlo en otro PC".
 
+## Calidad de datos (30/12/2026)
+
+Rama `mejoras/calidad-datos`. Revisión del proyecto: lo que salió mal en la corrida del 30/12 y cómo se corrigió.
+
+- **`--sin-guardar` pisaba el reporte**: escribía `reportes/ultimo.html` y `ultimo.csv` (que van al repo) con solo la fuente probada; la prueba del README dejaba un reporte de 39 avisos en vez de 16.004. Ahora solo deja el `.prueba.html`.
+- **Datos imposibles** (`sanear_datos`, dentro de `filtros_finales`): el primer puesto (11,5 puntos, 5★) era una habitación de coliving en El Poblado: $1,25M, 147 m², 9 habitaciones (`fincaraiz:10622035`). En apartamentos y apartaestudios: área > `criterios.area_max_apto` (400) o habitaciones > `habs_max_apto` (8) se borran y quedan en `area_dudosa` / `habs_dudosa`; total/m² < `precio_m2_min` ($12.000) descarta con "precio o área imposible". Casas y Airbnb no se tocan.
+- **Admin estimada** (`admin_estimada`): el 41 % de los vigentes no informa la administración y el total era solo el canon, así que esos avisos ganaban puntaje. Ahora el puntaje usa canon × 1,11 (`preferencias.admin_estimada_pct`, mediana de 154 avisos con admin conocida) y la tarjeta lo muestra. El tope duro de $5M sigue con el precio publicado.
+- **Zona por barrio** (`zona_por_barrio`) también en el reporte principal, no solo en `tops.py` (pendiente del 03/11). Los municipios y Airbnb no cambian.
+- **Clave de CARTO** fuera de `data/ultimo.json` (`meta_publica`). El HTML la sigue llevando porque el navegador la necesita.
+- Aviso al correr con Python < 3.10. Primeras pruebas en `tests/` (unittest, sin red).
+- Hallazgo sin corregir: `--regenerar` no es "sin bajar nada" en un PC sin cachés: revisa en vivo los favoritos que faltan, geocodifica y pide rutas. El 30/12 pasó 14 min esperando conexiones y se cortó a mano.
+- Sin tocar: el favorito `ciencuadras:3906178` no aparece (no se encontró el precio de $2,1M en la página: puede haber cambiado de precio o haberse retirado); "apartaestudio con 2+ habitaciones" (70 avisos), que solo informa.
+
 ## Corridas largas sin cortes (26/11/2026)
 
 - Problema: el 25 y 26/11 Claude Code cortó la corrida por poca memoria del equipo (corría como tarea de fondo de la sesión) y ciencuadras pasó 3+ h sin terminar ni una zona. El scraper solo guarda al final, así que se perdía todo.
